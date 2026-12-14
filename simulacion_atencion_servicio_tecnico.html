@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atención de servicio técnico por WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: banda de marca arriba; abajo dos paneles: escenario + estado + registro de ejecución (izquierda) y WhatsApp (derecha).
+   Tema claro único y de alto contraste. Tokens SimpliRoute Apollo DS. */
+:root{
+  --ink:#0C0645; --brand:#4C3BEF; --brand-600:#2A16DA; --brand-soft:#F3F2FE; --brand-200:#D4D0FB;
+  --bg:#F4F4F7; --surface:#FFFFFF; --line:#DBDBE0; --line-soft:#E9E9EB;
+  --fg:#22242A; --muted:#55586C; --subtle:#73768C;
+  --ok:#00804A; --ok-soft:#E3FBEF; --warn:#7A5B00; --warn-soft:#FFF6D6; --err:#B3112A; --err-soft:#FDECEC;
+  --chat-bg:#ECEEF6; --bubble-out:#E6E3FF; --bubble-in:#FFFFFF;
+  --font:'Open Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'Roboto Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --r-sm:6px; --r-md:8px; --r-lg:12px;
+  --shadow:0 1px 3px rgba(34,36,42,.10),0 1px 2px rgba(34,36,42,.06);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5;display:flex;flex-direction:column;min-height:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.band{background:var(--ink);color:#fff}
+.band-in{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band img.logo{height:24px;width:auto;display:block}
+.band .sep{width:1px;height:28px;background:rgba(255,255,255,.25)}
+.band h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.band .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#C9C4FF;font-weight:600}
+.band .titles{display:flex;flex-direction:column;min-width:0}
+.band .spacer{flex:1}
+.badge-sim{font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 10px;color:#fff;white-space:nowrap}
+.badge-sim.clock{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.col{min-height:0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.col>*{flex:none}
+.col>.log-card,.col>.chat{flex:1 0 auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line-soft)}
+.card-h h2{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+.card-h .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+.caps{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+details.api{overflow:hidden}
+details.api summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 16px}
+details.api summary::-webkit-details-marker{display:none}
+details.api summary h2{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+details.api summary .chev{margin-left:auto;transition:transform .18s;color:var(--muted)}
+details.api[open] summary .chev{transform:rotate(180deg)}
+details.api[open] summary{border-bottom:1px solid var(--line-soft)}
+.api-pill{font-family:var(--mono);font-size:11px;font-weight:500;background:var(--brand-soft);color:var(--brand-600);border-radius:var(--r-sm);padding:2px 6px;white-space:nowrap}
+.api-pill.off{background:var(--line-soft);color:var(--muted)}
+.form{padding:14px 16px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f.w2{grid-column:span 2}.f.w4{grid-column:1/-1}
+.f label{font-size:12px;font-weight:600;color:var(--muted)}
+.f input,.f select{width:100%;min-width:0;border:1px solid var(--line);border-radius:var(--r-md);padding:7px 9px;background:#fff;font-size:13.5px}
+.f input:focus,.f select:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px rgba(76,59,239,.18)}
+.f .desc{font-size:13px;color:var(--fg);padding:2px 0 0}
+.form-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-top:4px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:var(--r-md);padding:8px 14px;font-weight:600;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--brand-soft)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-600)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.visit{padding:14px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+.kv{min-width:0}
+.kv .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.kv .v{font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;border-radius:4px;transition:background-color .6s}
+.kv .v.flash{background:var(--brand-200)}
+.kv.w2{grid-column:span 2}
+.tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;min-height:24px}
+.tag{font-family:var(--mono);font-size:11.5px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.tag.ok{background:var(--ok-soft);border-color:#9FDDBF;color:var(--ok)}
+.tag.warn{background:var(--warn-soft);border-color:#EED48A;color:var(--warn)}
+.tag.err{background:var(--err-soft);border-color:#F3B3BC;color:var(--err)}
+.tag.brand{background:var(--brand-soft);border-color:var(--brand-200);color:var(--brand-600)}
+.log-card{min-height:320px;display:flex;flex-direction:column}
+.log{list-style:none;margin:0;padding:8px 16px 16px;overflow:auto;flex:1;min-height:0}
+.step{display:grid;grid-template-columns:46px 22px minmax(0,1fr);gap:0 10px;position:relative;padding-top:12px}
+.step .t{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:1px;font-variant-numeric:tabular-nums}
+.step .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--brand);position:relative;z-index:1}
+.step:not(:last-child) .rail{position:absolute;left:66px;top:34px;bottom:-12px;width:2px;background:var(--line-soft)}
+.step.ok .dot{background:var(--ok)}
+.step.warn .dot{background:var(--err)}
+.step.wait .dot{background:#C99400}
+.step.info .dot{background:#7F56D9}
+.step.end .dot{background:var(--ink)}
+.step .body{min-width:0;padding-bottom:2px}
+.step .row1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.step .title{font-weight:700;color:var(--ink)}
+.chip{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--brand-soft);color:var(--brand-600)}
+.step.ok .chip{background:var(--ok-soft);color:var(--ok)}
+.step.warn .chip{background:var(--err-soft);color:var(--err)}
+.step.wait .chip{background:var(--warn-soft);color:var(--warn)}
+.step.info .chip{background:#F1EBFC;color:#5B34B5}
+.step.end .chip{background:var(--line-soft);color:var(--ink)}
+.step .d{color:var(--fg);font-size:13.5px;margin-top:1px;white-space:pre-line}
+.step pre{margin:8px 0 0;font-family:var(--mono);font-size:11.5px;line-height:1.5;background:#F7F7FB;border:1px solid var(--line-soft);border-radius:var(--r-md);padding:10px 12px;overflow:auto;max-height:240px;color:#2B2D5C}
+.step.live .dot{box-shadow:0 0 0 4px rgba(201,148,0,.25)}
+.empty{padding:20px 16px;color:var(--muted)}
+.empty ol{margin:8px 0 0;padding-left:20px}
+.empty li{margin:4px 0}
+.summary{margin:14px 0 0 56px;border:1px solid var(--brand-200);background:var(--brand-soft);border-radius:var(--r-md);padding:10px 12px;font-size:13.5px;color:var(--ink)}
+.chat{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:8px 8px 0;border-bottom:1px solid var(--line-soft);overflow-x:auto}
+.tab{border:0;background:transparent;padding:8px 12px 10px;font-weight:600;font-size:13px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brand)}
+.tab .n{min-width:18px;height:18px;border-radius:9px;background:var(--err);color:#fff;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+.chat-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-soft)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.chat-h .nm{font-weight:700;color:var(--ink);line-height:1.2}
+.chat-h .sub{font-size:12px;color:var(--muted)}
+.chat-h .wa{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:3px 9px}
+.msgs{flex:1;min-height:220px;overflow:auto;background:var(--chat-bg);padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:84%;padding:8px 11px 6px;border-radius:12px;box-shadow:0 1px 1px rgba(34,36,42,.08);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px}
+.msg.out{align-self:flex-end;background:var(--bubble-out);border-bottom-right-radius:4px;color:var(--ink)}
+.msg.in{align-self:flex-start;background:var(--bubble-in);border-bottom-left-radius:4px}
+.msg strong{font-weight:700}
+.msg .meta{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:11px;color:var(--muted);margin-top:3px}
+.msg.out .from{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--brand-600);margin-bottom:2px}
+.ada{width:20px;height:20px;flex:none;display:block;object-fit:contain}
+.sys{align-self:center;font-size:12px;color:var(--muted);background:rgba(255,255,255,.7);border-radius:999px;padding:3px 10px;text-align:center}
+.typing{align-self:flex-end;display:flex;align-items:center;gap:8px;background:var(--bubble-out);border-radius:12px;padding:7px 11px;font-size:12px;color:var(--brand-600);font-weight:600}
+.typing .ada{width:30px;height:30px}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--brand);opacity:.35;animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,100%{opacity:.25}50%{opacity:1}}
+.msg,.step,.typing{animation:pop .22s cubic-bezier(.2,0,0,1)}
+@keyframes pop{from{transform:translateY(4px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.msg,.step,.typing{animation:none}.dots i{animation:none;opacity:.7}.kv .v{transition:none}}
+.qr{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0;background:#fff}
+.qr button{border:1px solid var(--brand);color:var(--brand-600);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.qr button:hover{background:var(--brand-soft)}
+.qr button.ghost{border-color:var(--line);color:var(--muted)}
+.qr button:disabled{opacity:.5;cursor:not-allowed}
+.composer{display:flex;gap:8px;padding:10px 12px 12px;background:#fff;align-items:center;flex-wrap:wrap}
+.composer .as{flex-basis:100%;font-size:12px;color:var(--muted)}
+.composer .as b{color:var(--ink)}
+.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px}
+.composer input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px rgba(76,59,239,.18)}
+.composer input:disabled{background:var(--bg)}
+.acwrap{position:relative;flex:1;min-width:0;border-radius:999px;background:#fff}
+.composer .acwrap input{width:100%;position:relative;z-index:1;background:transparent}
+.composer .acwrap input:disabled{background:transparent}
+.acwrap:has(input:disabled){background:var(--bg)}
+.acghost{position:absolute;inset:0;border:1px solid transparent;padding:9px 14px;white-space:pre;overflow:hidden;color:var(--subtle);pointer-events:none;font-size:14px;line-height:1.5}
+.acghost i{font-style:normal;color:transparent}
+.composer .as kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:#fff;color:var(--ink)}
+.send{width:40px;height:40px;border-radius:50%;border:0;background:var(--brand);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.send:disabled{opacity:.45;cursor:not-allowed}
+footer{font-size:12px;color:var(--muted);padding-block:0 14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (min-width:1001px){
+  body{height:100%} main{overflow:hidden} .col{overflow:auto} .col.right{overflow:hidden} .chat{height:100%}
+  .col>.log-card{flex:1 1 0;min-height:240px}
+}
+@media (max-width:1000px){
+  html,body{height:auto}
+  main{flex:none;grid-template-columns:minmax(0,1fr)}
+  .col>.log-card,.col>.chat{flex:none}
+  .log{max-height:none} .msgs{max-height:60vh}
+}
+@media (max-width:560px){
+  .form,.visit{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .f.w2{grid-column:1/-1} .band .sep{display:none}
+}
+</style>
+
+</head>
+<body>
+<header class="band"><div class="band-in">
+  <img class="logo" src="data:image/png;base64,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" alt="SimpliRoute">
+  <span class="sep" aria-hidden="true"></span>
+  <div class="titles"><span class="eyebrow">ADA · WhatsApp · Servicio técnico</span><h1>Atención de servicio técnico por WhatsApp</h1></div>
+  <span class="spacer"></span>
+  <span class="badge-sim clock" id="clock"></span>
+  <span class="badge-sim">Simulación con datos de ejemplo</span>
+</div></header>
+<main>
+  <div class="col left">
+    <details class="card api" open>
+      <summary><span class="api-pill">WhatsApp entrante</span><h2>Escenario</h2><span class="api-pill off" id="engine" style="display:none"></span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>
+      <form class="form" id="form" autocomplete="off">
+        <div class="f w2"><label for="preset">Ejemplo rápido</label><select id="preset"></select></div>
+        <div class="f w2"><label for="fecha">Fecha del plan en SimpliRoute</label><input type="date" id="fecha"></div>
+        <div class="f w4"><label>Qué muestra</label><div class="desc" id="presetDesc"></div></div>
+        <div class="form-actions">
+          <button class="btn primary" type="submit" id="go"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11L12 7z" fill="currentColor"/></svg> Recibir mensaje del cliente</button>
+          <button class="btn" type="button" id="reset">Reiniciar</button>
+        </div>
+      </form>
+    </details>
+    <section class="card"><div class="card-h"><h2>Caso de servicio</h2><span class="hint" id="objHint"></span></div><div class="visit" id="obj"></div></section>
+    <section class="card log-card"><div class="card-h"><h2>Registro de ejecución</h2><span class="hint" id="logHint">0 pasos</span></div><ol class="log" id="log"></ol></section>
+  </div>
+  <div class="col right">
+    <section class="card chat" aria-label="Conversaciones de WhatsApp">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="chat-h" id="chatHead"></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="qr" id="qr" hidden></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <span class="as" id="asWho"></span>
+        <div class="acwrap"><span class="acghost" id="acghost" aria-hidden="true"></span><input id="text" placeholder="Escribe un mensaje…" aria-label="Mensaje" autocomplete="off" spellcheck="false" disabled></div>
+        <button class="send" id="sendBtn" type="submit" aria-label="Enviar" disabled><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9l14-7-5 15-2.5-6z" fill="currentColor"/></svg></button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer>Simulación de atención de servicio técnico para empresas con equipos en renta: el cliente escribe por WhatsApp, ADA diagnostica con el árbol de fallas, abre el caso y, si hace falta, crea la visita correctiva en SimpliRoute para insertarla en el plan del día. Clientes, equipos, teléfonos y reglas son datos de ejemplo.</footer>
+<script>
+(function(){
+const ADA = `<img class="ada" alt="" src="data:image/webp;base64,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">`;
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const hm = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m/60)) + ':' + pad(m%60); };
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const cop = n => '$' + Math.round(n).toLocaleString('es-CO') + ' COP';
+const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const isoD = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const largo = d => DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+
+/* ---------- Datos de ejemplo ---------- */
+const COORD = { nombre: 'Laura Méndez', rol: 'Coordinadora regional Bogotá', telefono: '+57 310 555 0142' };
+// Árbol de fallas de ejemplo (base de conocimiento): pasos que ADA guía antes de agendar una visita
+const ARBOL = {
+  no_enfria: { nombre: 'Dispensador no enfría', pasos: ['Confirmar que el equipo está conectado y la luz verde de enfriamiento encendida', 'Despejar la rejilla trasera (10 cm libres) y reiniciar el equipo; esperar 30 minutos'], si_persiste: 'Visita correctiva: revisión de compresor y termostato' },
+  no_sale_agua: { nombre: 'No sale agua', pasos: ['Confirmar que el equipo está conectado y el interruptor trasero encendido', 'Confirmar que la llave de paso del agua está abierta'], si_persiste: 'Visita correctiva: revisión de bomba y válvulas' },
+  fuga: { nombre: 'Fuga de agua', pasos: ['Cerrar la llave de paso y desconectar el equipo por seguridad'], si_persiste: 'Visita correctiva el mismo día' },
+};
+const SCENARIOS = [
+  { id: 'fogon', name: 'El Fogón · no enfría y necesita visita', desc: 'Camino feliz: ADA guía dos pruebas del árbol de fallas, la falla sigue y crea la visita correctiva, lista para insertar en el plan del día.',
+    cliente: { id: 8100567, nombre: 'Restaurante El Fogón - Sede 2', segmento: 'Horeca', direccion: 'Carrera 11 # 92-33, Chicó - Parque 93, Bogotá', lat: 4.672873, lng: -74.047327, tecnico_zona: 'Tec01-CRojas', frecuencia: 'quincenal, viernes (semanas 1 y 3)', factura_mensual: 935000, saldo_vencido: 0, correctivos_30d: 0 },
+    contacto: { nombre: 'Andrea Pineda', telefono: '+57 300 111 2233', api_tel: '+573001112233', email: 'andrea.pineda@ejemplo.co' },
+    equipos: [{ activo: 'EQ-45821', modelo: 'Dispensador agua fría y con gas (barra)', instalado: '2025-03-14', ultimo_mantenimiento: '2026-11-20' }],
+    falla: 'no_enfria', inicio: 8*60+40, ref: 'SRV-COR-20261209-001', caso: 'CAS-0418', ventana: ['11:00','13:00'], duracion: '00:45:00',
+    titulo_visita: 'Restaurante El Fogón - Sede 2 - Correctivo', nota_visita: 'CORRECTIVO HORECA - Dispensador de agua con gas no enfría.',
+    primero: 'Hola, buenos días. El dispensador de agua con gas no está enfriando, el agua sale al clima y hoy tenemos almuerzo lleno',
+    quick: ['Sí, está conectado y la luz verde está prendida', 'La rejilla está despejada y ya lo reiniciamos, sigue saliendo al clima', 'Antes del almuerzo, de 11 a 1', '¿Me confirmas el número de caso?', 'Gracias, quedo atenta'] },
+  { id: 'raiz', name: 'Raíz · equipo desconectado, sin visita', desc: 'Error de uso: el equipo estaba desconectado. ADA lo resuelve en el chat, cierra el caso y registra la visita evitada.',
+    cliente: { id: 8100531, nombre: 'Restaurante Raíz', segmento: 'Horeca', direccion: 'Carrera 7 # 71-70, Zona G - Quinta Camacho, Bogotá', lat: 4.656736, lng: -74.055071, tecnico_zona: 'Tec04-LCastro', frecuencia: 'quincenal, miércoles (semanas 2 y 4)', factura_mensual: 857000, saldo_vencido: 0, correctivos_30d: 0 },
+    contacto: { nombre: 'Camilo Duarte', telefono: '+57 301 444 5566', api_tel: '+573014445566', email: 'camilo.duarte@ejemplo.co' },
+    equipos: [{ activo: 'EQ-46107', modelo: 'Dispensador agua filtrada (barra)', instalado: '2025-08-02', ultimo_mantenimiento: '2026-11-25' }],
+    falla: 'no_sale_agua', inicio: 12*60+5, ref: 'SRV-COR-20261209-007', caso: 'CAS-0419', ventana: ['08:00','17:00'], duracion: '00:40:00',
+    titulo_visita: 'Restaurante Raíz - Correctivo', nota_visita: 'CORRECTIVO HORECA - No sale agua del dispensador.',
+    primero: 'Buenas, la máquina no está sacando agua',
+    quick: ['No sé, déjame revisar', 'Era eso, estaba desconectada, ya está funcionando', 'Sí está conectada y no sale nada', 'Gracias por la ayuda'] },
+  { id: 'despensa', name: 'La Despensa · cronograma y equipos', desc: 'Autogestión: el cliente pide sus próximos mantenimientos, cuántos equipos tiene y su cartera. ADA responde con los datos del CRM, sin intervención humana.',
+    cliente: { id: 8100547, nombre: 'Hotel La Despensa', segmento: 'Horeca', direccion: 'Carrera 9 # 66-72, Zona G - Quinta Camacho, Bogotá', lat: 4.657041, lng: -74.053823, tecnico_zona: 'Tec04-LCastro', frecuencia: 'quincenal, jueves (semanas 1 y 3)', factura_mensual: 1812000, saldo_vencido: 0, correctivos_30d: 0, dia: 4, semanas: [1,3] },
+    contacto: { nombre: 'Mónica Salgado', telefono: '+57 302 777 8899', api_tel: '+573027778899', email: 'monica.salgado@ejemplo.co' },
+    equipos: [{ activo: 'EQ-44310', modelo: 'Dispensador agua fría y con gas (restaurante)', instalado: '2024-11-05', ultimo_mantenimiento: '' }, { activo: 'EQ-44311', modelo: 'Dispensador agua filtrada (lobby)', instalado: '2024-11-05', ultimo_mantenimiento: '' }],
+    falla: null, inicio: 10*60+15, caso: 'CAS-0420',
+    primero: 'Hola, necesito el cronograma de mantenimientos de este mes y saber cuántos equipos tenemos con ustedes',
+    quick: ['¿Y cuándo fue el último mantenimiento?', '¿Cuánto tenemos pendiente de cartera?', '¿Me lo puedes mandar al correo también?', 'Perfecto, muchas gracias'] },
+  { id: 'cosecha', name: 'La Cosecha · reclamo y escalamiento', desc: 'Tercera falla del mes y amenaza de cancelar: ADA abre el caso, no intenta retener y escala a la coordinadora de Bogotá con el resumen.',
+    cliente: { id: 8100521, nombre: 'Restaurante La Cosecha', segmento: 'Horeca', direccion: 'Calle 120 # 8-41, Usaquén, Bogotá', lat: 4.696999, lng: -74.039486, tecnico_zona: 'Tec03-JMartinez', frecuencia: 'quincenal, martes (semanas 1 y 3)', factura_mensual: 1790000, saldo_vencido: 0, correctivos_30d: 2 },
+    contacto: { nombre: 'Ricardo Gaitán', telefono: '+57 304 222 6611', api_tel: '+573042226611', email: 'ricardo.gaitan@ejemplo.co' },
+    equipos: [{ activo: 'EQ-45002', modelo: 'Dispensador agua fría y con gas (barra)', instalado: '2025-01-20', ultimo_mantenimiento: '2026-12-01' }],
+    falla: 'fuga', inicio: 19*60+50, caso: 'CAS-0421',
+    primero: 'Otra vez la máquina está goteando, es la tercera vez este mes. Estoy muy molesto, quiero hablar con alguien o cancelo el contrato',
+    quick: ['¿En cuánto tiempo me llaman?', 'Ok, espero la llamada'] },
+];
+
+/* Cronograma calculado: días del mes del plan que caen en el día y semanas del contrato */
+function cronograma(c, fecha) {
+  const f = parseD(fecha), out = [];
+  for (const off of [-1, 0]) {
+    const y = f.getFullYear(), m = f.getMonth() + off;
+    const last = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= last; d++) {
+      const dt = new Date(y, m, d);
+      if (dt.getDay() === c.dia && c.semanas.includes(Math.ceil(d / 7))) out.push(dt);
+    }
+  }
+  const prox = out.filter(d => d >= f && d.getMonth() === f.getMonth()).map(isoD);
+  const prev = out.filter(d => d < f).map(isoD);
+  return { proximos: prox, ultimo: prev[prev.length - 1] || null };
+}
+
+const CONTACTS = {
+  principal: { tab: 'Cliente', name: () => S.sc.contacto.nombre, sub: () => S.sc.cliente.nombre + ' · ' + S.sc.contacto.telefono, responde: true },
+  escalamiento: { tab: 'Coordinación Bogotá', name: () => COORD.nombre, sub: () => COORD.rol + ' · ' + COORD.telefono, responde: false },
+};
+const FIRMA = 'ADA · Servicio al cliente Aguapura';
+
+const S = { gen: 0, sc: null, started: false, status: 'idle', busy: false, steps: 0, simMin: 0,
+  chats: {}, unread: {}, active: 'principal', typing: null, transcript: [],
+  caso: null, casoEstado: '—', visita: null, paso: 0, flash: '', closed: false };
+let sample = null;
+const now = () => hm(S.simMin);
+const hoyISO = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); })();
+const fecha = () => $('fecha').value || hoyISO;
+function tick() { $('clock').textContent = largo(parseD(fecha())) + ' · ' + now(); }
+
+/* ---------- Registro ---------- */
+const KIND = { trigger:'Disparador', in:'Entrada', ok:'Consulta', action:'Acción', info:'Regla', ai:'IA', wait:'En espera', warn:'Alerta', end:'Cierre' };
+function log(kind, title, d, code, chip) {
+  const ol = $('log'); ol.querySelector('.empty')?.remove(); ol.querySelectorAll('.live').forEach(n => n.classList.remove('live'));
+  S.steps++;
+  const cls = kind === 'ai' ? 'info' : kind === 'in' ? 'trigger' : kind;
+  const li = document.createElement('li'); li.className = 'step ' + cls + (kind === 'wait' ? ' live' : '');
+  const icon = { ok:'✓', warn:'!', end:'■' }[cls] || S.steps;
+  li.innerHTML = `<span class="t">${now()}</span><span class="dot">${icon}</span><div class="body"><div class="row1"><span class="title"></span><span class="chip">${chip || KIND[kind]}</span></div><div class="d"></div>${code ? '<pre></pre>' : ''}</div><span class="rail" aria-hidden="true"></span>`;
+  li.querySelector('.title').textContent = title; li.querySelector('.d').textContent = d || '';
+  if (code) li.querySelector('pre').textContent = typeof code === 'string' ? code : JSON.stringify(code, null, 2);
+  ol.appendChild(li); ol.scrollTop = ol.scrollHeight; $('logHint').textContent = `${S.steps} pasos`; return li;
+}
+function summary(t) { const ol = $('log'), s = document.createElement('li'); s.className = 'summary'; s.textContent = t; ol.appendChild(s); ol.scrollTop = ol.scrollHeight; }
+function emptyLog() { $('log').innerHTML = `<li class="empty"><div class="caps">Qué hace ADA</div><ol><li><b>Identifica</b> al cliente y sus equipos por el número de WhatsApp.</li><li><b>Abre un caso</b> con número para que el cliente le haga seguimiento.</li><li><b>Diagnostica</b> con el árbol de fallas y resuelve lo que se puede resolver en el chat.</li><li><b>Crea la visita correctiva</b> en SimpliRoute con la ventana del cliente, lista para insertar en el plan del día.</li><li><b>Escala</b> a la coordinación los reclamos, cancelaciones y casos complejos.</li></ol></li>`; $('logHint').textContent = '0 pasos'; }
+
+/* ---------- Estado ---------- */
+function renderState() {
+  const c = S.sc.cliente, eq = S.sc.equipos;
+  const v = S.visita;
+  const kv = [
+    ['Cliente', c.nombre + ' · ' + c.segmento, 'w2'], ['ID cliente', String(c.id)], ['Técnico de zona', c.tecnico_zona],
+    ['Equipo', eq.map(e => e.activo).join(', '), 'w2'], ['Caso', S.caso || '—', '', 'caso'], ['Estado del caso', S.casoEstado, '', 'caso'],
+    ['Visita en SimpliRoute', v ? v.reference : '—', 'w2', 'visita'], ['Ventana', v ? v.window_start.slice(0,5) + ' a ' + v.window_end.slice(0,5) : '—', '', 'visita'], ['Plan', v ? v.planned_date : fecha(), '', 'visita'],
+  ];
+  $('obj').innerHTML = kv.map(([k, val, w, g]) => `<div class="kv ${w || ''}"><div class="k">${esc(k)}</div><div class="v ${S.flash && S.flash === g ? 'flash' : ''}">${esc(val)}</div></div>`).join('')
+    + `<div class="tags">${tags().map(([t, cls]) => `<span class="tag ${cls}">${esc(t)}</span>`).join('')}</div>`;
+  $('objHint').textContent = S.sc.falla ? ARBOL[S.sc.falla].nombre : 'Consulta';
+  if (S.flash) { const f = S.flash; setTimeout(() => { if (S.flash === f) { S.flash = ''; document.querySelectorAll('.kv .v.flash').forEach(n => n.classList.remove('flash')); } }, 900); }
+}
+function tags() {
+  const t = [];
+  if (!S.started) return [['Esperando mensaje', '']];
+  t.push(['Atención 24/7', 'brand']);
+  if (S.visita) t.push(['Visita creada · pendiente de insertar en ruta', 'warn']);
+  if (S.casoEstado === 'Resuelto sin visita') t.push(['Visita evitada', 'ok']);
+  if (S.casoEstado === 'Resuelto') t.push(['Autogestión', 'ok']);
+  if (S.closed) t.push(['Flujo cerrado', 'ok']);
+  if (S.status === 'escalated') t.push(['Escalado a coordinación', 'err']);
+  if (S.sc.cliente.correctivos_30d >= 2) t.push([`${S.sc.cliente.correctivos_30d + 1}ª falla en 30 días`, 'err']);
+  return t;
+}
+function setCaso(estado) { S.casoEstado = estado; S.flash = 'caso'; renderState(); }
+
+/* ---------- Chat ---------- */
+function renderTabs() {
+  $('tabs').innerHTML = Object.keys(CONTACTS).map(c => `<button class="tab" role="tab" type="button" aria-selected="${S.active===c}" data-c="${c}">${CONTACTS[c].tab}${S.unread[c] ? `<span class="n">${S.unread[c]}</span>` : ''}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => setActive(b.dataset.c));
+}
+const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase();
+function renderChat() {
+  const c = S.active, info = CONTACTS[c];
+  $('chatHead').innerHTML = `<span class="av"></span><div><div class="nm"></div><div class="sub"></div></div><span class="wa">WhatsApp</span>`;
+  $('chatHead').querySelector('.av').textContent = initials(info.name());
+  $('chatHead').querySelector('.nm').textContent = info.name(); $('chatHead').querySelector('.sub').textContent = info.sub();
+  const box = $('msgs'); box.innerHTML = '';
+  if (!S.chats[c].length) { const e = document.createElement('div'); e.className = 'sys'; e.textContent = S.started ? 'Sin mensajes en esta conversación.' : 'Presiona «Recibir mensaje del cliente» para empezar.'; box.appendChild(e); }
+  S.chats[c].forEach(m => box.appendChild(bubble(m)));
+  if (S.typing === c) { const t = document.createElement('div'); t.className = 'typing'; t.innerHTML = `${ADA}<span>ADA está escribiendo</span><span class="dots"><i></i><i></i><i></i></span>`; box.appendChild(t); }
+  box.scrollTop = box.scrollHeight; renderQuick(); renderTabs();
+}
+const fmt = text => esc(text).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+function bubble(m) {
+  const d = document.createElement('div');
+  if (m.dir === 'sys') { d.className = 'sys'; d.textContent = m.text; return d; }
+  d.className = 'msg ' + m.dir;
+  if (m.dir === 'out') { const f = document.createElement('div'); f.className = 'from'; f.innerHTML = ADA + `<span>${esc(FIRMA)}</span>`; d.appendChild(f); }
+  const b = document.createElement('span'); if (m.dir === 'out') b.innerHTML = m.html; else b.textContent = m.text; d.appendChild(b);
+  const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = m.time + (m.dir === 'out' ? ' ✓✓' : ''); d.appendChild(meta); return d;
+}
+function setActive(c) { S.active = c; S.unread[c] = 0; renderChat(); }
+function push(c, m) { S.chats[c].push(m); if (c !== S.active) S.unread[c]++; renderChat(); }
+async function say(c, text) {
+  const g = S.gen; S.typing = c; renderChat(); await sleep(Math.min(1400, 450 + text.length * 4)); if (g !== S.gen) throw 'stale';
+  S.typing = null; push(c, { dir: 'out', text, html: fmt(text), time: now() });
+  if (c === 'principal') S.transcript.push({ who: 'ADA', text }); await sleep(200);
+}
+function sys(c, text) { push(c, { dir: 'sys', text }); }
+const canReply = () => CONTACTS[S.active].responde && (S.status === 'waiting' || S.status === 'resolved') && !S.busy;
+function renderQuick() {
+  const qr = $('qr'); qr.innerHTML = ''; const can = canReply();
+  const show = CONTACTS[S.active].responde && (S.status === 'waiting' || S.status === 'resolved');
+  if (show) {
+    const g = document.createElement('button'); g.type = 'button'; g.className = 'ghost'; g.textContent = 'Simular que no responde'; g.disabled = !can; g.onclick = noReply; qr.appendChild(g);
+  }
+  qr.hidden = !show; $('text').disabled = !can; $('sendBtn').disabled = !can;
+  const as = $('asWho');
+  if (show) { as.innerHTML = 'Respondes como <b></b>'; as.querySelector('b').textContent = CONTACTS[S.active].name(); }
+  else as.textContent = !CONTACTS[S.active].responde ? 'Vista de solo lectura: aquí llegan los casos que ADA escala.' : S.status === 'escalated' ? 'La conversación pasó a la coordinación: ADA ya no responde.' : S.status === 'closed' ? 'El flujo terminó. Usa «Reiniciar» para volver a probar.' : 'Esta conversación no espera respuesta ahora.';
+  setTimeout(acUpdate, 0);
+}
+
+/* ---------- Ejecución ---------- */
+async function run(fn) { S.busy = true; renderQuick(); const g = S.gen; try { await fn(g); } catch (e) { if (e !== 'stale') console.error(e); } finally { if (g === S.gen) { S.busy = false; renderChat(); } } }
+function reset() {
+  S.gen++; S.sc = SCENARIOS[+$('preset').value]; S.started = false; S.busy = false; S.steps = 0; S.typing = null; S.status = 'idle'; S.transcript = [];
+  S.caso = null; S.casoEstado = '—'; S.visita = null; S.paso = 0; S.flash = ''; S.closed = false; S.simMin = S.sc.inicio;
+  S.chats = {}; S.unread = {}; Object.keys(CONTACTS).forEach(c => { S.chats[c] = []; S.unread[c] = 0; }); S.active = 'principal';
+  $('presetDesc').textContent = S.sc.desc; $('go').disabled = false; $('fecha').disabled = false; emptyLog(); renderState(); renderChat(); tick();
+}
+async function start(g) {
+  S.started = true; $('go').disabled = true; $('fecha').disabled = true;
+  const sc = S.sc, c = sc.cliente, text = sc.primero;
+  log('trigger', 'Mensaje entrante por WhatsApp', 'Línea Horeca 24/7 · ' + sc.contacto.telefono);
+  push('principal', { dir: 'in', text, time: now() }); S.transcript.push({ who: 'Cliente', text });
+  log('in', 'Mensaje recibido', '“' + text + '”'); await sleep(380); if (g !== S.gen) throw 'stale';
+  log('ok', 'Identificar cliente por teléfono', 'Coincidencia única en el CRM (Salesforce).', { request: `GET /crm/contacts?phone=${sc.contacto.api_tel}`, response: { cliente_id: c.id, cliente: c.nombre, segmento: c.segmento, contacto: sc.contacto.nombre } }, 'Consulta');
+  await sleep(380); if (g !== S.gen) throw 'stale';
+  log('ok', 'Consultar equipos y contrato', `${sc.equipos.length} equipo(s) instalado(s). Mantenimiento ${c.frecuencia}.`, { equipos: sc.equipos.map(e => ({ activo: e.activo, modelo: e.modelo, instalado: e.instalado })), correctivos_ultimos_30_dias: c.correctivos_30d }, 'Consulta');
+  await sleep(380); if (g !== S.gen) throw 'stale';
+  S.caso = sc.caso; setCaso('Abierto');
+  log('action', 'Abrir caso ' + sc.caso, 'Todo contacto queda registrado con número de caso para su seguimiento.', { caso: sc.caso, cliente_id: c.id, canal: 'WhatsApp', tipo: sc.falla ? 'Falla de equipo' : 'Consulta', estado: 'Abierto', fecha: fecha() + ' ' + now() });
+  if (sc.falla) { await sleep(380); log('ok', 'Consultar árbol de fallas', ARBOL[sc.falla].nombre + ': ' + ARBOL[sc.falla].pasos.length + ' prueba(s) antes de agendar.', ARBOL[sc.falla], 'Consulta'); }
+  await sleep(300); if (g !== S.gen) throw 'stale';
+  await respond(g, text);
+}
+function noReply() {
+  if (!canReply()) return;
+  run(async g => {
+    log('wait', 'Sin respuesta del cliente', 'Recordatorio programado a los 30 minutos.');
+    S.simMin += 30; tick(); await sleep(400);
+    await say('principal', `Hola, ${S.sc.contacto.nombre.split(' ')[0]}. Sigo pendiente de tu caso *${S.caso}*. Cuando puedas, respóndeme por aquí y lo seguimos.`);
+    log('action', 'Recordatorio enviado', 'Primer y único recordatorio.');
+    S.simMin += 30; tick(); await sleep(400);
+    log('warn', 'Sin respuesta tras el recordatorio', 'El caso queda abierto y pasa a la coordinación para una llamada.');
+    await say('escalamiento', `*Caso:* ${S.caso}\n*Cliente:* ${S.sc.cliente.nombre} (${S.sc.cliente.id})\n*Contacto:* ${S.sc.contacto.nombre} · ${S.sc.contacto.telefono}\n*Motivo:* el cliente dejó de responder a mitad del diagnóstico.\n*Sugerencia:* llamar para confirmar si necesita visita.`);
+    setCaso('Pendiente de llamada');
+    log('end', 'Caso en espera de llamada', 'ADA no insiste más por WhatsApp.');
+    summary('El cliente no respondió: ADA envió un recordatorio, dejó el caso abierto y lo pasó a la coordinación con el resumen.');
+    S.status = 'closed';
+  });
+}
+
+/* ---------- Conversación: IA con guion de respaldo ---------- */
+function datos() {
+  const sc = S.sc, c = sc.cliente;
+  const d = { fecha_plan: fecha(), dia: largo(parseD(fecha())), hora_actual: now(), caso: S.caso, cliente: { id: c.id, nombre: c.nombre, segmento: c.segmento, direccion: c.direccion, mantenimiento: c.frecuencia, correctivos_ultimos_30_dias: c.correctivos_30d },
+    contacto: sc.contacto.nombre, equipos: sc.equipos, falla_reportada: sc.falla ? ARBOL[sc.falla] : null,
+    cartera: { factura_mensual: cop(c.factura_mensual), saldo_vencido: cop(c.saldo_vencido) }, visita_creada: S.visita ? { referencia: S.visita.reference, ventana: S.visita.window_start.slice(0,5) + '-' + S.visita.window_end.slice(0,5) } : null };
+  if (c.dia) { const k = cronograma(c, fecha()); d.cronograma = { proximos_mantenimientos: k.proximos, ultimo_mantenimiento: k.ultimo }; }
+  return d;
+}
+function buildPrompt(text) {
+  const conv = S.transcript.map(t => `${t.who}: ${t.text}`).join('\n');
+  return `Eres ADA, el agente de IA de SimpliRoute que atiende por WhatsApp a los clientes de Aguapura (renta y mantenimiento de dispensadores de agua). Es una simulación de preventa con datos de ejemplo; compórtate exactamente como en producción.
+PROPÓSITO: resolver la solicitud del cliente en el chat cuando se pueda; si la falla necesita técnico, crear la visita correctiva en SimpliRoute para el día de hoy; registrar todo en el caso; escalar a la coordinación lo que necesita una persona.
+REGLAS DE COMUNICACIÓN: español de Colombia, trato de tú, amable y breve (máximo 80 palabras), sin emojis, *negritas* estilo WhatsApp para datos clave. Menciona el número de caso la primera vez que respondas y cuando lo pidan. Zona horaria America/Bogota. Nunca inventes datos que no estén en DATOS.
+REGLAS DE NEGOCIO (ejemplo, a confirmar con el cliente):
+- Falla de equipo: guía las pruebas de falla_reportada.pasos, una por mensaje y en orden. Si el cliente dice que con eso funcionó, cierra el caso como resuelto sin visita (acción cerrar_caso). Si después de las pruebas la falla sigue, pide la ventana horaria en que pueden recibir al técnico hoy (intención pedir_ventana).
+- Cuando el cliente da la ventana, crea la visita (acción crear_visita con ventana_inicio y ventana_fin en HH:MM, 24 h, entre 07:00 y 17:00). Si dice "antes del almuerzo" sin horas, usa 11:00 a 13:00. Confirma en la respuesta: número de caso, que el técnico va hoy (${largo(parseD(fecha()))}) en esa ventana y que le avisarás cuando vaya en camino. No prometas una hora exacta ni el nombre del técnico.
+- Fuga de agua: primero pide cerrar la llave de paso y desconectar el equipo.
+- Consultas de autogestión: responde con DATOS.cronograma, DATOS.equipos y DATOS.cartera. Si piden enviarlo por correo, acción enviar_correo.
+- ESCALAR (estado "escalada", acción escalar): reclamo, molestia fuerte, amenaza de cancelar, pide hablar con una persona, disputa de cobro, olor a quemado o riesgo eléctrico, o 3 o más fallas en 30 días. Dile que *${COORD.nombre}*, coordinadora de Bogotá, lo contactará en los próximos 30 minutos (propuesta a confirmar). No intentes retener ni ofrecer descuentos.
+- Si ya existe visita_creada, no crees otra. Fuera de alcance (precios nuevos, otros productos): di que lo pasas a un asesor comercial.
+QUÉ HACER: identifica la intención del último mensaje del cliente y responde.
+DATOS (JSON): ${JSON.stringify(datos())}
+CONVERSACIÓN HASTA AHORA:
+${conv}
+Responde SOLO con un objeto JSON: {"intencion":"diagnostico|resuelto_cliente|pedir_ventana|crear_visita|consulta_caso|consulta_cronograma|consulta_equipos|consulta_cartera|enviar_correo|escalar|agradecimiento|fuera_alcance|otro","acciones":[{"tipo":"cerrar_caso|crear_visita|enviar_correo|escalar","ventana_inicio":"HH:MM","ventana_fin":"HH:MM","detalle":"..."}],"respuesta":"texto para WhatsApp","estado":"abierta|resuelta|escalada","resumen_supervisor":"solo si escalas: 2 líneas con el motivo"}`;
+}
+
+const ESCALA = /(molest|cancel|reclam|queja|hablar con (alguien|una persona|un humano)|supervisor|gerente|cobr(o|aron) (doble|de mas|mal)|quemad|chispa|corto|tercera vez)/;
+function horas(t) {
+  const n = norm(t);
+  const m = n.match(/(\d{1,2})(?::(\d{2}))?\s*(?:a|y|-|hasta)\s*(\d{1,2})(?::(\d{2}))?/);
+  const fix = h => (h < 7 ? h + 12 : h);
+  if (m) { const a = fix(+m[1]), b = fix(+m[3]); if (b > a && a >= 7 && b <= 18) return [pad(a) + ':' + (m[2] || '00'), pad(Math.min(b, 17)) + ':' + (m[4] || '00')]; }
+  if (/almuerzo|mediodia/.test(n)) return ['11:00', '13:00'];
+  if (/manana/.test(n)) return ['08:00', '12:00'];
+  if (/tarde/.test(n)) return ['14:00', '17:00'];
+  if (/cualquier|todo el dia|cuando sea/.test(n)) return ['08:00', '17:00'];
+  return null;
+}
+function rules(text) {
+  const n = norm(text), sc = S.sc, nom = sc.contacto.nombre.split(' ')[0], caso = `*${S.caso}*`;
+  const R = (intencion, respuesta, estado = 'abierta', acciones = [], extra = {}) => ({ intencion, respuesta, estado, acciones, ...extra });
+  if (ESCALA.test(n) || sc.cliente.correctivos_30d >= 2 && S.paso === 0 && sc.falla)
+    return R('escalar', `${nom}, entiendo tu molestia y lamento que la falla se repita. Registré todo en el caso ${caso}. Por seguridad, cierra la llave de paso y desconecta el equipo. *${COORD.nombre}*, coordinadora de Bogotá, te va a contactar en los próximos 30 minutos para darte una solución.`, 'escalada', [{ tipo: 'escalar', detalle: 'Reclamo y amenaza de cancelación' }], { resumen_supervisor: `Tercera falla en 30 días (fuga). El cliente está molesto y amenaza con cancelar el contrato. Pide hablar con una persona.` });
+  if (/caso|numero/.test(n) && S.caso) return R('consulta_caso', `Claro, tu número de caso es ${caso}.${S.visita ? ` La visita quedó para hoy entre *${S.visita.window_start.slice(0,5)} y ${S.visita.window_end.slice(0,5)}*.` : ''}`, S.status === 'resolved' ? 'resuelta' : 'abierta');
+  if (/gracias|perfecto|listo|quedo atent/.test(n) && (S.status === 'resolved' || S.visita || !sc.falla))
+    return R('agradecimiento', `Con gusto, ${nom}. ${S.visita ? 'Te escribo cuando el técnico vaya en camino.' : 'Si necesitas algo más, escríbeme por aquí a cualquier hora.'}`, 'resuelta');
+  if (!sc.falla) {
+    const k = cronograma(sc.cliente, fecha());
+    if (/cartera|debe|saldo|pendiente|factura/.test(n)) return R('consulta_cartera', `Tu cuenta está *al día*: no tienes saldo vencido. La factura mensual es de *${cop(sc.cliente.factura_mensual)}*.`, 'resuelta');
+    if (/correo|email|mail/.test(n)) return R('enviar_correo', `Listo, te envié el cronograma y el detalle de equipos a *${sc.contacto.email}*.`, 'resuelta', [{ tipo: 'enviar_correo', detalle: 'Cronograma y equipos' }]);
+    if (/ultimo|anterior|pasado/.test(n)) return R('consulta_cronograma', `El último mantenimiento preventivo fue el *${k.ultimo ? largo(parseD(k.ultimo)) : 'sin registro'}*, a tus ${sc.equipos.length} equipos.`, 'resuelta');
+    return R('consulta_cronograma', `Hola, ${nom}. Quedó registrado en el caso ${caso}.\nTienes *${sc.equipos.length} equipos* con nosotros:\n${sc.equipos.map(e => '- ' + e.modelo + ' (' + e.activo + ')').join('\n')}\nMantenimientos de este mes: ${k.proximos.length ? k.proximos.map(d => '*' + largo(parseD(d)) + '*').join(' y ') : 'no quedan más este mes'}.`, 'resuelta');
+  }
+  const pasos = ARBOL[sc.falla].pasos;
+  if (S.paso === 0) { S.paso = 1; return R('diagnostico', `Hola, ${nom}. Lamento el inconveniente; abrí el caso ${caso} y lo resolvemos rápido. Primero, ¿me confirmas esto?: *${pasos[0].toLowerCase()}*.`); }
+  if (/era eso|ya (funciona|sirve|sale|enfria|quedo)|funciono|desconectad/.test(n) && !/no (sale|funciona|enfria)|sigue/.test(n)) {
+    return R('resuelto_cliente', `¡Qué bien, ${nom}! Era un tema de conexión. Cierro el caso ${caso} como resuelto. Si vuelve a fallar, escríbeme por aquí.`, 'resuelta', [{ tipo: 'cerrar_caso', detalle: 'Resuelto en el chat, sin visita' }]);
+  }
+  if (/revis|dejame|ya te digo|un momento/.test(n)) return R('diagnostico', `Dale, te espero. Revisa por favor: *${pasos[Math.min(S.paso, pasos.length) - 1].toLowerCase()}*.`);
+  if (S.paso < pasos.length && !(/no sale nada/.test(n))) { S.paso++; return R('diagnostico', `Gracias. Ahora probemos esto: *${pasos[S.paso - 1].toLowerCase()}*. Me cuentas si con eso funciona.`); }
+  const h = horas(text);
+  if (S.paso >= 90 || h) {
+    if (!h) return R('pedir_ventana', 'Para agendar bien al técnico, ¿en qué horario de hoy lo pueden recibir? Por ejemplo, "de 11 a 1".');
+    return R('crear_visita', `Listo, ${nom}. Agendé la visita técnica para *hoy, ${largo(parseD(fecha()))}*, entre *${h[0]} y ${h[1]}*. Tu caso es ${caso}. Te escribo cuando el técnico vaya en camino.`, 'abierta', [{ tipo: 'crear_visita', ventana_inicio: h[0], ventana_fin: h[1] }]);
+  }
+  S.paso = 90;
+  return R('pedir_ventana', `Gracias por revisar. Como la falla sigue, necesitamos enviar un técnico hoy. ¿En qué horario lo pueden recibir?`);
+}
+const INTS = ['diagnostico','resuelto_cliente','pedir_ventana','crear_visita','consulta_caso','consulta_cronograma','consulta_equipos','consulta_cartera','enviar_correo','escalar','agradecimiento','fuera_alcance','otro'];
+const hhmm = s => typeof s === 'string' && /^\d{1,2}:\d{2}$/.test(s.trim()) ? pad(+s.split(':')[0]) + ':' + s.split(':')[1] : null;
+function normalize(r) {
+  r.intencion = INTS.includes(r.intencion) ? r.intencion : 'otro';
+  r.acciones = Array.isArray(r.acciones) ? r.acciones.filter(a => a && typeof a.tipo === 'string') : [];
+  if (!['abierta','resuelta','escalada'].includes(r.estado)) r.estado = 'abierta';
+  if (r.intencion === 'escalar' || r.acciones.some(a => a.tipo === 'escalar')) {
+    r.estado = 'escalada'; r.intencion = 'escalar';
+    if (!r.acciones.some(a => a.tipo === 'escalar')) r.acciones.push({ tipo: 'escalar', detalle: 'Escalamiento obligatorio' });
+  }
+  if (r.estado === 'escalada') r.acciones = r.acciones.filter(a => a.tipo !== 'crear_visita');
+  if (r.estado !== 'escalada' && r.intencion === 'agradecimiento') r.estado = 'resuelta';
+  if (r.estado !== 'escalada' && r.acciones.some(a => a.tipo === 'crear_visita')) r.estado = 'abierta';
+  r.acciones = r.acciones.filter(a => {
+    if (a.tipo !== 'crear_visita') return true;
+    if (S.visita || !S.sc.falla) return false;
+    let i = hhmm(a.ventana_inicio), f = hhmm(a.ventana_fin);
+    if (!i || !f || f <= i) [i, f] = S.sc.ventana;
+    a.ventana_inicio = i; a.ventana_fin = f; return true;
+  });
+  return r;
+}
+function payload(a) {
+  const sc = S.sc;
+  return { title: sc.titulo_visita, address: sc.cliente.direccion, latitude: sc.cliente.lat, longitude: sc.cliente.lng, duration: sc.duracion, load: 1, load_3: sc.cliente.factura_mensual,
+    window_start: a.ventana_inicio + ':00', window_end: a.ventana_fin + ':00', contact_name: sc.contacto.nombre, contact_phone: sc.contacto.api_tel,
+    reference: sc.ref.replace('20261209', fecha().replace(/-/g, '')), notes: `${sc.nota_visita} ID cliente ${sc.cliente.id}.`, planned_date: fecha() };
+}
+async function actionStep(a, g) {
+  const sc = S.sc;
+  if (a.tipo === 'crear_visita') {
+    const p = payload(a);
+    log('info', 'Regla: falla persiste tras el árbol de fallas', 'Correctivo Horeca: atención el mismo día (ANS de ejemplo, a confirmar).');
+    await sleep(300); if (g !== S.gen) throw 'stale';
+    log('action', 'Crear visita en SimpliRoute', 'POST /v1/routes/visits/ · respuesta simulada 201.', { request: 'POST https://api.simpliroute.com/v1/routes/visits/', body: [p], response: { status: 201, id: 'simulado', reference: p.reference } });
+    S.visita = p; S.flash = 'visita'; setCaso('Visita agendada');
+    await sleep(300);
+    log('info', 'Lista para insertar en el plan', `Plan del ${largo(parseD(p.planned_date))}: la visita queda en el día sin ruta asignada. En SimpliRoute: editar el plan, agregarla en el paso 2 y recalcular en el paso 3.`, null, 'SimpliRoute');
+    sys('principal', `Visita ${p.reference} creada en SimpliRoute para el plan del ${p.planned_date}`);
+    return true;
+  }
+  if (a.tipo === 'cerrar_caso') { setCaso('Resuelto sin visita'); log('action', 'Cerrar caso ' + S.caso, 'Resuelto en el chat. Se registra como visita correctiva evitada.', { caso: S.caso, estado: 'Cerrado', resolucion: 'Remota, guiada por ADA', visita_evitada: true }); return true; }
+  if (a.tipo === 'enviar_correo') { log('action', 'Enviar correo al cliente', 'Cronograma y detalle de equipos en PDF.', { para: sc.contacto.email, asunto: `Cronograma de mantenimientos · ${sc.cliente.nombre}`, adjunto: 'cronograma.pdf (simulado)' }); return true; }
+  if (a.tipo === 'escalar') return false;
+  return false;
+}
+async function askAI(text) {
+  if (!sample) throw { code: 'unavailable' };
+  const r = await sample.json(buildPrompt(text), { modelTier: 'default', cache: false });
+  if (!r || typeof r.respuesta !== 'string' || !r.respuesta.trim()) throw { code: 'invalid_json' };
+  return r;
+}
+async function respond(g, text) {
+  S.typing = 'principal'; renderChat();
+  let res, via, note = '';
+  const paso0 = S.paso;
+  try { res = await askAI(text); via = 'IA'; }
+  catch (e) {
+    const code = e && e.code;
+    if (['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)) { sample = null; setEngine('local'); }
+    if (code && code !== 'unavailable') note = ` La IA no respondió (${code}).`;
+    S.paso = paso0; res = rules(text); via = 'guion local';
+  }
+  if (g !== S.gen) throw 'stale';
+  if (via === 'IA') { if (res.intencion === 'diagnostico') S.paso = Math.max(S.paso, 1); if (res.intencion === 'pedir_ventana') S.paso = 90; }
+  S.typing = null; res = normalize(res);
+  log('ai', 'Intención: ' + res.intencion.replace(/_/g, ' '), 'Motor: ' + via + '.' + note, { intencion: res.intencion, estado: res.estado, acciones: res.acciones });
+  for (const a of res.acciones) { if (await actionStep(a, g)) await sleep(220); if (g !== S.gen) throw 'stale'; }
+  await say('principal', res.respuesta);
+  log('action', 'Responder por WhatsApp', 'Mensaje entregado.');
+  if (res.estado === 'escalada') return escalate(res, text);
+  if (res.estado === 'resuelta') {
+    if (S.casoEstado === 'Abierto') setCaso('Resuelto');
+    if (S.casoEstado === 'Visita agendada') setCaso('Cerrado · visita agendada');
+    S.status = 'resolved';
+    if (S.closed) { log('end', 'Conversación cerrada', 'El caso ' + S.caso + ' ya estaba resuelto; ADA no envía más mensajes.'); return; }
+    S.closed = true; renderState();
+    log('end', 'Flujo cerrado · solicitud resuelta', S.visita ? 'El cliente confirmó. La visita queda en SimpliRoute; ADA avisará al cliente cuando el técnico salga.' : 'Sin intervención humana.');
+    summary(S.visita ? `Caso ${S.caso}: falla diagnosticada en el chat, visita ${S.visita.reference} creada para hoy entre ${S.visita.window_start.slice(0,5)} y ${S.visita.window_end.slice(0,5)}. Siguiente paso en la demo: insertarla en el plan y recalcular la ruta.` : S.casoEstado === 'Resuelto sin visita' ? `Caso ${S.caso} resuelto en el chat: se evitó una visita correctiva.` : `Caso ${S.caso} resuelto por autogestión con datos del CRM.`);
+    return;
+  }
+  S.status = 'waiting'; renderState();
+  log('wait', 'Esperando respuesta del cliente', 'Si no responde en 30 minutos, ADA envía un recordatorio.');
+}
+function send(text) {
+  text = (text || '').trim(); if (!text || !canReply()) return; $('text').value = '';
+  run(async g => {
+    S.simMin += 2; tick(); push('principal', { dir: 'in', text, time: now() }); S.transcript.push({ who: 'Cliente', text });
+    log('in', 'Mensaje recibido', '“' + text + '”');
+    await respond(g, text);
+  });
+}
+async function escalate(res, lastText) {
+  const sc = S.sc;
+  log('warn', 'Escalar a la coordinación', 'Criterio: ' + (res.resumen_supervisor || 'requiere una persona') + '.');
+  await say('escalamiento', `*Caso:* ${S.caso}\n*Cliente:* ${sc.cliente.nombre} (${sc.cliente.id}) · ${sc.cliente.segmento}\n*Contacto:* ${sc.contacto.nombre} · ${sc.contacto.telefono}\n*Equipo:* ${sc.equipos.map(e => e.activo).join(', ')}\n*Fallas en 30 días:* ${sc.cliente.correctivos_30d + (sc.falla ? 1 : 0)}\n*Motivo:* ${res.resumen_supervisor || lastText}\n*Compromiso con el cliente:* llamada en los próximos 30 minutos.`);
+  sys('principal', `Conversación transferida a ${COORD.nombre} (Coordinación Bogotá)`);
+  S.status = 'escalated'; setCaso('Escalado');
+  log('end', 'Caso escalado', 'ADA deja de responder en este chat; la coordinadora toma el caso con todo el contexto.');
+  summary(`Caso ${S.caso} escalado a ${COORD.nombre}: ADA registró el reclamo, dio la instrucción de seguridad y entregó el resumen sin intentar retener al cliente.`);
+}
+function setEngine(st) { const el = $('engine'); el.hidden = true; return; el.textContent = st === 'ai' ? 'IA activa' : st === 'connecting' ? 'Conectando IA…' : 'Guion local'; el.classList.toggle('off', st !== 'ai'); }
+
+/* ---------- Arranque ---------- */
+SCENARIOS.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; $('preset').appendChild(o); });
+$('preset').addEventListener('change', reset);
+$('fecha').addEventListener('change', () => { if (!S.started) { renderState(); tick(); } });
+$('form').addEventListener('submit', e => { e.preventDefault(); if (!S.started) run(start); });
+$('reset').addEventListener('click', reset);
+$('composer').addEventListener('submit', e => { e.preventDefault(); send($('text').value); });
+let acSug = '';
+function acUpdate() {
+  const el = $('text'), v = el.value; acSug = '';
+  if (!el.disabled && norm(v).trim().length >= 2 && S.sc) {
+    const hit = (S.sc.quick || []).find(q => norm(q).startsWith(norm(v)) && q.length > v.length);
+    if (hit) acSug = v + hit.slice(v.length);
+  }
+  const g = $('acghost'); g.innerHTML = acSug ? '<i>' + esc(v) + '</i>' + esc(acSug.slice(v.length)) : ''; g.scrollLeft = el.scrollLeft;
+  const as = $('asWho'), tip = as.querySelector('.actip');
+  if (acSug && !tip) as.insertAdjacentHTML('beforeend', '<span class="actip"> · <kbd>Tab</kbd> para completar</span>');
+  if (!acSug && tip) tip.remove();
+}
+$('text').addEventListener('input', acUpdate);
+$('text').addEventListener('scroll', () => { $('acghost').scrollLeft = $('text').scrollLeft; });
+$('text').addEventListener('keydown', e => {
+  const el = $('text');
+  if (acSug && (e.key === 'Tab' || (e.key === 'ArrowRight' && el.selectionStart === el.value.length))) { e.preventDefault(); el.value = acSug; acUpdate(); }
+  else if (e.key === 'Escape') { acSug = ''; $('acghost').innerHTML = ''; }
+});
+reset(); $('fecha').value = hoyISO; tick();
+})();
+
+</script>
+</body>
+</html>
