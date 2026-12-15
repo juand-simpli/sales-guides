@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estatus de viaje para clientes · Simulación ADA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: banda de marca arriba; abajo dos paneles: escenario + estado + registro de ejecución (izquierda) y WhatsApp (derecha).
+   Tema claro único y de alto contraste. Tokens SimpliRoute Apollo DS. */
+:root{
+  --ink:#0C0645; --brand:#4C3BEF; --brand-600:#2A16DA; --brand-soft:#F3F2FE; --brand-200:#D4D0FB;
+  --bg:#F4F4F7; --surface:#FFFFFF; --line:#DBDBE0; --line-soft:#E9E9EB;
+  --fg:#22242A; --muted:#55586C; --subtle:#73768C;
+  --ok:#00804A; --ok-soft:#E3FBEF; --warn:#7A5B00; --warn-soft:#FFF6D6; --err:#B3112A; --err-soft:#FDECEC;
+  --chat-bg:#ECEEF6; --bubble-out:#E6E3FF; --bubble-in:#FFFFFF;
+  --font:'Open Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'Roboto Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --r-sm:6px; --r-md:8px; --r-lg:12px;
+  --shadow:0 1px 3px rgba(34,36,42,.10),0 1px 2px rgba(34,36,42,.06);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5;display:flex;flex-direction:column;min-height:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+/* Banda */
+.band{background:var(--ink);color:#fff}
+.band-in{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band img.logo{height:24px;width:auto;display:block}
+.band .sep{width:1px;height:28px;background:rgba(255,255,255,.25)}
+.band h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.band .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#C9C4FF;font-weight:600}
+.band .titles{display:flex;flex-direction:column;min-width:0}
+.band .spacer{flex:1}
+.badge-sim{font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 10px;color:#fff;white-space:nowrap}
+.badge-sim.clock{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+/* Grid */
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.col{min-height:0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.col>*{flex:none}
+.col>.log-card,.col>.chat{flex:1 0 auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line-soft)}
+.card-h h2{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+.card-h .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+.caps{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+/* Escenario */
+details.api{overflow:hidden}
+details.api summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 16px}
+details.api summary::-webkit-details-marker{display:none}
+details.api summary h2{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+details.api summary .chev{margin-left:auto;transition:transform .18s;color:var(--muted)}
+details.api[open] summary .chev{transform:rotate(180deg)}
+details.api[open] summary{border-bottom:1px solid var(--line-soft)}
+.api-pill{font-family:var(--mono);font-size:11px;font-weight:500;background:var(--brand-soft);color:var(--brand-600);border-radius:var(--r-sm);padding:2px 6px;white-space:nowrap}
+.api-pill.off{background:var(--line-soft);color:var(--muted)}
+.form{padding:14px 16px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f.w2{grid-column:span 2}.f.w4{grid-column:1/-1}
+.f label{font-size:12px;font-weight:600;color:var(--muted)}
+.f input,.f select{width:100%;min-width:0;border:1px solid var(--line);border-radius:var(--r-md);padding:7px 9px;background:#fff;font-size:13.5px}
+.f input:focus,.f select:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px rgba(76,59,239,.18)}
+.f .desc{font-size:13px;color:var(--fg);padding:7px 0 0}
+.form-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-top:4px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:var(--r-md);padding:8px 14px;font-weight:600;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--brand-soft)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-600)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--fg);cursor:pointer;margin-left:auto}
+.toggle input{accent-color:var(--brand);width:16px;height:16px}
+/* Estado (kv) */
+.visit{padding:14px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+.kv{min-width:0}
+.kv .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.kv .v{font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;border-radius:4px;transition:background-color .6s}
+.kv .v.flash{background:var(--brand-200)}
+.tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;min-height:24px}
+.tag{font-family:var(--mono);font-size:11.5px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.tag.ok{background:var(--ok-soft);border-color:#9FDDBF;color:var(--ok)}
+.tag.warn{background:var(--warn-soft);border-color:#EED48A;color:var(--warn)}
+.tag.err{background:var(--err-soft);border-color:#F3B3BC;color:var(--err)}
+.tag.brand{background:var(--brand-soft);border-color:var(--brand-200);color:var(--brand-600)}
+.prio{display:inline-block;border-radius:var(--r-sm);padding:0 8px}
+.prio.p1{background:var(--brand);color:#fff}
+.prio.low{background:var(--err);color:#fff}
+.meter{grid-column:1/-1;position:relative;height:8px;border-radius:999px;background:var(--line-soft);margin:2px 0 14px}
+.meter .fill{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--brand);transition:width .6s}
+.meter.low .fill{background:var(--err)}
+.meter .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.meter .tick i{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+/* Registro */
+.log-card{min-height:320px;display:flex;flex-direction:column}
+.log{list-style:none;margin:0;padding:8px 16px 16px;overflow:auto;flex:1;min-height:0}
+.step{display:grid;grid-template-columns:46px 22px minmax(0,1fr);gap:0 10px;position:relative;padding-top:12px}
+.step .t{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:1px;font-variant-numeric:tabular-nums}
+.step .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--brand);position:relative;z-index:1}
+.step:not(:last-child) .rail{position:absolute;left:66px;top:34px;bottom:-12px;width:2px;background:var(--line-soft)}
+.step.ok .dot{background:var(--ok)}
+.step.warn .dot{background:var(--err)}
+.step.wait .dot{background:#C99400}
+.step.info .dot{background:#7F56D9}
+.step.end .dot{background:var(--ink)}
+.step .body{min-width:0;padding-bottom:2px}
+.step .row1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.step .title{font-weight:700;color:var(--ink)}
+.chip{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--brand-soft);color:var(--brand-600)}
+.step.ok .chip{background:var(--ok-soft);color:var(--ok)}
+.step.warn .chip{background:var(--err-soft);color:var(--err)}
+.step.wait .chip{background:var(--warn-soft);color:var(--warn)}
+.step.info .chip{background:#F1EBFC;color:#5B34B5}
+.step.end .chip{background:var(--line-soft);color:var(--ink)}
+.step .d{color:var(--fg);font-size:13.5px;margin-top:1px;white-space:pre-line}
+.step pre{margin:8px 0 0;font-family:var(--mono);font-size:11.5px;line-height:1.5;background:#F7F7FB;border:1px solid var(--line-soft);border-radius:var(--r-md);padding:10px 12px;overflow:auto;max-height:240px;color:#2B2D5C}
+.step.live .dot{box-shadow:0 0 0 4px rgba(201,148,0,.25)}
+.empty{padding:20px 16px;color:var(--muted)}
+.empty ol{margin:8px 0 0;padding-left:20px}
+.empty li{margin:4px 0}
+.summary{margin:14px 0 0 56px;border:1px solid var(--brand-200);background:var(--brand-soft);border-radius:var(--r-md);padding:10px 12px;font-size:13.5px;color:var(--ink)}
+/* Chat */
+.chat{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:8px 8px 0;border-bottom:1px solid var(--line-soft);overflow-x:auto}
+.tab{border:0;background:transparent;padding:8px 12px 10px;font-weight:600;font-size:13px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brand)}
+.tab .n{min-width:18px;height:18px;border-radius:9px;background:var(--err);color:#fff;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+.chat-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-soft)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.chat-h .nm{font-weight:700;color:var(--ink);line-height:1.2}
+.chat-h .sub{font-size:12px;color:var(--muted)}
+.chat-h .wa{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:3px 9px}
+.msgs{flex:1;min-height:220px;overflow:auto;background:var(--chat-bg);padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:84%;padding:8px 11px 6px;border-radius:12px;box-shadow:0 1px 1px rgba(34,36,42,.08);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px}
+.msg.out{align-self:flex-end;background:var(--bubble-out);border-bottom-right-radius:4px;color:var(--ink)}
+.msg.in{align-self:flex-start;background:var(--bubble-in);border-bottom-left-radius:4px}
+.msg strong{font-weight:700}
+.msg .meta{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:11px;color:var(--muted);margin-top:3px}
+.msg.out .from{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--brand-600);margin-bottom:2px}
+.ada{width:20px;height:20px;flex:none;display:block;object-fit:contain}
+.sys{align-self:center;font-size:12px;color:var(--muted);background:rgba(255,255,255,.7);border-radius:999px;padding:3px 10px;text-align:center}
+.typing{align-self:flex-end;display:flex;align-items:center;gap:8px;background:var(--bubble-out);border-radius:12px;padding:7px 11px;font-size:12px;color:var(--brand-600);font-weight:600}
+.typing .ada{width:30px;height:30px}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--brand);opacity:.35;animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,100%{opacity:.25}50%{opacity:1}}
+/* Adjunto dentro de un mensaje de ADA (video, PDF, link) */
+.vid{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--brand-200);border-radius:var(--r-md);padding:8px 10px;margin:6px 0 2px;white-space:normal}
+.vid .play{width:30px;height:30px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex:none}
+.vid .play::after{content:"";border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+.vid b{display:block;font-size:13px;color:var(--ink)}
+.vid small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
+.vpend{display:inline-block;font-family:var(--mono);font-size:11.5px;border-radius:999px;padding:1px 8px;background:var(--warn-soft);color:var(--warn);border:1px solid #EED48A}
+.msg,.step,.typing{animation:pop .22s cubic-bezier(.2,0,0,1)}
+@keyframes pop{from{transform:translateY(4px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.msg,.step,.typing{animation:none}.dots i{animation:none;opacity:.7}.kv .v,.meter .fill{transition:none}}
+.qr{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0;background:#fff}
+.qr button{border:1px solid var(--brand);color:var(--brand-600);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.qr button:hover{background:var(--brand-soft)}
+.qr button.ghost{border-color:var(--line);color:var(--muted)}
+.qr button:disabled{opacity:.5;cursor:not-allowed}
+.composer{display:flex;gap:8px;padding:10px 12px 12px;background:#fff;align-items:center;flex-wrap:wrap}
+.composer .as{flex-basis:100%;font-size:12px;color:var(--muted)}
+.composer .as b{color:var(--ink)}
+.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px}
+.composer input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px rgba(76,59,239,.18)}
+.composer input:disabled{background:var(--bg)}
+.send{width:40px;height:40px;border-radius:50%;border:0;background:var(--brand);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.send:disabled{opacity:.45;cursor:not-allowed}
+footer{font-size:12px;color:var(--muted);padding-block:0 14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* Responsive */
+@media (min-width:1001px){
+  body{height:100%} main{overflow:hidden} .col{overflow:auto} .col.right{overflow:hidden} .chat{height:100%}
+  .col>.log-card{flex:1 1 0;min-height:240px}
+}
+@media (max-width:1000px){
+  html,body{height:auto}
+  main{flex:none;grid-template-columns:minmax(0,1fr)}
+  .col>.log-card,.col>.chat{flex:none}
+  .log{max-height:none} .msgs{max-height:60vh}
+}
+@media (max-width:560px){
+  .form,.visit{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .f.w2{grid-column:1/-1} .band .sep{display:none} .toggle{margin-left:0}
+}
+</style>
+<style>
+/* Adiciones: adjunto de documento y checklist (versión genérica): adjunto de documento y checklist */
+.vid .doc{width:34px;height:30px;border-radius:6px;background:#1D7044;color:#fff;display:grid;place-items:center;flex:none;font-size:10px;font-weight:800;letter-spacing:.04em}
+.vid .doc.pdf{background:#B3112A}
+.todo{list-style:none;margin:0;padding:10px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.todo label{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;cursor:pointer;line-height:1.4}
+.todo input{accent-color:var(--brand);width:16px;height:16px;margin-top:2px;flex:none}
+.todo input:checked+span{color:var(--muted);text-decoration:line-through}
+.assume{margin:0;padding:10px 16px 14px 34px;font-size:13px;color:var(--fg)}
+.assume li{margin:3px 0}
+details.plain summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 16px}
+details.plain summary::-webkit-details-marker{display:none}
+details.plain summary h2{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+details.plain summary .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+details.plain[open] summary{border-bottom:1px solid var(--line-soft)}
+/* Autocompletado: sugerencia en gris dentro del campo; Tab o flecha derecha la acepta */
+.acwrap{position:relative;flex:1;min-width:0;border-radius:999px;background:#fff}
+.composer .acwrap input{width:100%;position:relative;z-index:1;background:transparent}
+.composer .acwrap input:disabled{background:transparent}
+.acwrap:has(input:disabled){background:var(--bg)}
+.acghost{position:absolute;inset:0;border:1px solid transparent;padding:9px 14px;white-space:pre;overflow:hidden;color:var(--subtle);pointer-events:none;font-size:14px;line-height:1.5}
+.acghost i{font-style:normal;color:transparent}
+.composer .as kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:#fff;color:var(--ink)}
+/* Vista previa del Excel dentro del correo */
+.xls{display:block;margin:6px 0 4px;border:1px solid #9FCF9F;border-radius:var(--r-md);overflow:hidden;background:#fff;white-space:normal}
+.xls-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#E3F3DE;padding:6px 10px}
+.xls-h b{color:#2F6B1F;font-size:12px;letter-spacing:.04em}
+.xls-h small{color:var(--muted);font-size:11px}
+.xls-w{display:block;overflow-x:auto}
+.xls table{border-collapse:collapse;font-size:10.5px;width:max-content}
+.xls th{white-space:nowrap;background:#C8E6C0;color:#17330F;font-weight:700;padding:4px 6px;border:1px solid #A9D3A0;text-align:center}
+.xls td{padding:3px 6px;border:1px solid #DDE9D9;text-align:center;white-space:nowrap;color:var(--fg)}
+.xls td.com{font-style:italic;text-align:left;color:#2F6B1F}
+</style>
+</head><body>
+<header class="band"><div class="band-in">
+  <img class="logo" src="data:image/png;base64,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" alt="SimpliRoute">
+  <span class="sep" aria-hidden="true"></span>
+  <div class="titles"><span class="eyebrow">ADA · Comunicación con clientes · Transporte refrigerado</span><h1>Estatus de viaje para clientes</h1></div>
+  <span class="spacer"></span>
+  <span class="badge-sim clock" id="clock"></span>
+  <span class="badge-sim">Simulación con datos de ejemplo</span>
+</div></header>
+<main>
+  <div class="col left">
+    <details class="card api" open>
+      <summary><span class="api-pill" id="trigPill">Horario o evento</span><h2>Escenario</h2><span class="api-pill off" id="engine">Conectando IA…</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>
+      <form class="form" id="form" autocomplete="off">
+        <div class="f w2"><label for="preset">Ejemplo rápido</label><select id="preset"></select></div>
+        <div class="f w2"><label>Qué muestra</label><div class="desc" id="presetDesc"></div></div>
+        <div class="form-actions">
+          <button class="btn primary" type="submit" id="go"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11L12 7z" fill="currentColor"/></svg> Ejecutar disparador</button>
+          <button class="btn" type="button" id="reset">Reiniciar</button>
+        </div>
+      </form>
+    </details>
+    <section class="card"><div class="card-h"><h2>Viaje y reglas del cliente</h2><span class="hint" id="objHint"></span></div><div class="visit" id="obj"></div></section>
+    <section class="card log-card"><div class="card-h"><h2>Registro de ejecución</h2><span class="hint" id="logHint">0 pasos</span></div><ol class="log" id="log"></ol></section>
+    <details class="card plain">
+      <summary><h2>Supuestos de esta simulación</h2><span class="hint">Por validar con el cliente</span></summary>
+      <ol class="assume" id="assume"></ol>
+    </details>
+    <section class="card"><div class="card-h"><h2>Lo que necesitamos para aterrizar la simulación</h2><span class="hint" id="todoHint"></span></div><ul class="todo" id="todo"></ul></section>
+  </div>
+  <div class="col right">
+    <section class="card chat" aria-label="Conversaciones">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="chat-h" id="chatHead"></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="qr" id="qr" hidden></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <span class="as" id="asWho"></span>
+        <div class="acwrap"><span class="acghost" id="acghost" aria-hidden="true"></span><input id="text" placeholder="Escribe un mensaje…" aria-label="Mensaje" autocomplete="off" spellcheck="false" disabled></div>
+        <button class="send" id="sendBtn" type="submit" aria-label="Enviar" disabled><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9l14-7-5 15-2.5-6z" fill="currentColor"/></svg></button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer>Simulación genérica de estatus de viaje para los clientes de una empresa de transporte: envíos por cliente, avisos de retraso y respuestas a consultas por WhatsApp y correo. Empresa, clientes, unidades y operadores son ficticios.</footer>
+<script>
+(function(){
+const ADA = `<img class="ada" alt="" src="data:image/webp;base64,UklGRuYLAABXRUJQVlA4WAoAAAAwAAAATwAATwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBI5wIAAA2QRduWIUk3qs2xbdu2bdu2bbtt291j27Ztu5mDRERG1PArIiYA/+GmO+LgbFTqxGN06lgGjQu6iXIAwJhNDLahU2YxJMg3jqWSgEwvDXrY5874/v379wwkKI52oNkFACTNwKRMmTJl8ucBkC5dunTnzp0/t09TBJTJN5qGMpCXmWmK1GvVHtrLly9XvlT47j3vVDqp0BMFZMJrLdYDemcC0yxdGhUPd30qS4V6t1AK9ZdZ1LIP6Aodcw5pk7DuPWCiwWugtrlqJM2gNLovdM45pO7qrRI0WiZqm64G4t0fQJMp4LDSotPQSr5pM9OAfr7A2tLgc/Y3okHPlCzbwC0Bl6Yv8RsqGcT5RpQkijcZ1SQDbwTKSRQH6qp8M4GoTym6hSp9M0DYrRTqqabibGJkBmGlW4wEPgzab0SkbwQ4R3WuvEgEwFmqimdEkh+jQqqpWG+e0wX0FinN5BDoN44VKcVsO4Ozhe0EMkccAxyuJRCug+XqyQIl7WSyu2J6IkziDiZIaGEizNtLbOZNtxLmM9jeTSkqzFdG2NFUmC+sFs0R5jqrrwldjAyiOxibXY1F2c/s5aEOYmwB+12NxdirQ1TV3ELs1+FZ1EgRTkJP51Z5BfDU5Z3PeP5e79cFzs0KcrcI+iY6TObt5BGgQ+38+zeygnO+lpwtRt9hAOrtj2KF0aNKcDUZztaQ53zC7O6a1ZYcOSbugjL5xgx7ohz4id3ZAaq7oaPno3m8HPAstErlVrIemE/mcVI37iVU90Pf+ce38gFkUduiE7Yt8C7Oh/qxJ3rh2Lz2I7gKhP4Plj+YXpvdzSI0UhAHwOblGdq2y8LiREx0QCWao+A0Pm5f5Xr1i2tJunbtWhgAu1w0PrwA77fu35dYLm/evOkePXr46OZjKO9qTLObH/m98w8ePHgP7dte9NXmBvFXtC5lZK7Mn1dKgxuM4ZX5Q5ooJTrcNAq4Mr7A0Ep4dPRKJIymm9tp/JMHAFZQOCAIBwAAUCMAnQEqUABQAD4xFIhCoiEhFHtvjCADBLYAY7A1KCOcf2T8Cc1hMHkbcv/5D7gPhb6pPyz/qvVE/0n6gdlXzC/y//Hesr6LvQI/nX9r60f0Kf1E9M79svhC/Z39w/Z1//+cZ/1X8IPBz/AfiB2DXmr2GzjX3v/D/lhoo/79jt/9z+QHmAx1XHCR7/6P07s4b0L/y/8h8Av8h/pf/E6/PoW/rumIPWtD5UWdUczmFZoT/1DMz10664wGjbtVSSw/GqIksDSdj0FiJyij5Oi3A2UxXYeRulITaLlDVKIQC7+fsFKhJu0BIazMjnx5PmfnHvgCTLDv2mP8HeVFpzsmk4r+f0vqL0x/qbZJyWD+MBlysr7b3H3P8fj88b4c9J0wXdAAAP7+g3lnMQLTjgSNddp8ivzUeJ26Sd2Qw6XtSxGLs2akADwk+8U4dgR7Y0xnZ+Dv/DNnfniv2Sc8B7fiP+8eQH1SecWpfyerbuZ7IK6XYK9DhGoLFD64QLtWHOeKycUy7NLNnFaap1s/+mcVWV88BxuYIVKcHMb8fm3N/IUFnEHC6wfkHDMh8KL/q/m5aAZ1gPmO+i4XRSnqcNqlstldY6VlnMQg282MAzR1TNNqPwPf8QH6yeO62zvR2dYQZ2AIDYdYwHvMKRrwW2Sds3jMDPqn3ydgiEGoxaKZ7g38H83+63QLbRN/5CrL+6w4VFnAQx4DPWeFHIy6Xs4ebnS2gJ9GokVj6oyeVX4NVBixeHbBztLXM8ra8PuHRTkR/wCoWvwQ4sG7zKC5zYRzrrSihXoNVuP1ktsUBm1GMeaV3//7lLfeoG/h3ar3yHS88oKoTi5hE7z2Q5IOHCuQe38/yLuXEnyofx20z3PwCu4+4s+GDjBOj1xiMGmYh6qRS+73hWwvivD/b1X8fmRLnmEV5/mND/XTuIhnZMo/mcJMlxFMToBNDKJic/5y2It+uZlbFiwRIYOR2r+Q/sfYxWz22v/Wn6bs3gzYPuUrJYPIsZe8Ee0mEuTUlNRALBYqJ9gB8UgXXbk3E7N0foSee7z5rqMNJ38LdY+PEnE1dc3ZqFkI3Bf6mfD5FqCCCStLRD+fnyuN7qLVu2kMMe3Od/JM/80LLIqVlXS2t3VrpzfnebSOTZoHU3aOYZnLEAdBaCQN3FTtcOLI+J/X6SvAdDSrqyBVUhkL1VO4gvzRvarokrkAyCxQthDi/dA4gIslZQ5muylOTUb7PNeAJy9xfKgl/iU1B0VeRLPrZjvXzN7N4qN3MMsPGwlgeaztSHJMdvn/2JAm6UvogSb//k5F7f5PU88/EzG/yKV2BdRAbeIBnYUkMbYqZvmaJGmG4Bax4yJ5qI7zslboCyZSwQ4KhB1JPZXRhNKrQzRH9ioo0+P2Yr8CxB+zTsyXnIRY4yNzN0efQFZM8iIr0pLgTpMIr1dxRA8Q0jt2TXmOP+Hr2h72XSx7KTxpOr2hvtZe7+0pXIpcs9h0T9/GRlB5xWSa0yxn8lfH8PcJEhb/93onnNG2ht0Cyel//EoRomqUCVtNYrDzYKVuYhEXk+25RXG6mQeEhnJWFfbinCjBeFxjR4zB/1NkgdQUMAbazPyESX+f91mNXofWVeGpUfhPtCW3k2g1TKpzWmOx8oEnjS4NgK3BopPoW78u93HL6xL6X5o+s/5IfHkn/VUjD0i9f1e6SJ0lPM6Q9fDsjMCtrf1IsOaqoQMi5eVBxGwTooq2K03YixqPAvHXJdZ+N06MWwzX7iANyDP9Lvt0vJe/+5YhqIP9xs+/j28NscCUHU38nUrYlKwmKEn+XzgxdSuOttBL6sip0sTMvc9wSr2rA284KBszqIcCMtFKzsBPDc3Wgeyc6/5xf6K50rU5ErMfeZvUPJCKCbhiaFivGKH9jYhE51Y896rduVCQQwMm08D7Ga9lH7xIJQxCj4hmSM2Qz6rZEdByeflK29CHHwfmg7jXjezTuiqoRZGc8wD0M2ZNCh8p9xThr18vLUmLq7XVS0UU+yN5TG03j/K+isnfsmqsy1bIIlkOQQSIcqGXrHLQd84jTjqlnp35BPlVKaQSz7QoVnq3r39gxJ0ld5BDTbbpK3MpOYOI3cdj333Ja0N4z49T+PTlqWWy5Og6FgNMf7y/2J6Pn781O9Tj8BCVJeQZP9CNC0nLCEFsjT08lt95TvAyNvfQJSboMbDVV10pqMaj+1F74ZvJmEwBfAVfdCoFWCWHElF6ITrAf7lp/XKcf1SeN+KM0lY9EqW110QEzJeGv5mFxJdj1kUPagO/+bp36GgyveZXftDnXNX/2lKpkBPQbHUp5F2WmFyjwa/8aAf1R0thwGXPvMD3DvbnOYJpUswUXg8Nk/l9K28g5yvvHzNZ8ul6Y5EPwYMdv0KR/fCRVoSgwpecAAAA">`;
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(m/60)) + ':' + pad(m%60); };
+const toMin = s => { const m = String(s).match(/(\d+):(\d+)/); return +m[1] * 60 + +m[2]; };
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const dec = v => String(v).replace('.', ',');
+
+/* ===== FLUJO: contactos ===== */
+const CONTACTS = {
+  principal: { tab: 'Cliente · WhatsApp', name: () => S.sc.grupo, sub: () => S.sc.grupoSub, responde: true },
+  correo: { tab: 'Correo al cliente', name: () => 'Correo · ' + S.sc.cliente, sub: () => S.sc.correoA || 'Sin envío por correo en este cliente', responde: false },
+  atencion: { tab: 'Equipo Transportes Demo', name: () => 'Equipo Transportes Demo · interno', sub: () => 'Programador de Operaciones y Atención a clientes', responde: false },
+};
+const FIRMA = 'ADA · Atención a clientes Transportes Demo';
+
+/* ===== FLUJO: escenarios (datos ficticios para cualquier empresa de transporte refrigerado) ===== */
+const BASE_VIAJE = { tracto: 'BT318', caja: '771', placasCaja: '82-UV-4K', operador: 'L. Ramírez', origen: 'Guadalajara, Jal.', destino: 'Monterrey, N.L.',
+  producto: 'Lácteos', tempProg: 4, tol: 1,
+  sellos: { numero: 'SL-448812', estado: 'Verificados con foto en planta a las 10:35' },
+  docs: 'Carta porte y remisión entregadas al operador en planta',
+  carga: 'Carga completada a las 10:50', incidencias: [] };
+const SCENARIOS = [
+  { id: 'prog', name: 'Cliente Alfa · Estatus cada 3 h y consultas',
+    desc: 'Estatus programado en el grupo del cliente y respuestas al momento a sus preguntas frecuentes.',
+    trig: 'Horario programado', cliente: 'Cliente Alfa', grupo: 'Transportes Demo · Cliente Alfa', grupoSub: 'Grupo de WhatsApp · 7 participantes',
+    regla: { canal: 'Grupo de WhatsApp', freq: 180, horario: null, formato: 'Mensaje', campos: ['oc','ref','unidad','estado','ubic','temp','eta','prox'] },
+    sim: '16:10',
+    viaje: { oc: 'OC-61407', ref: 'EXP-30552', estado: 'En tránsito a punto de control', ubic: 'Carr. 54, Zacatecas, Zac.', ubicHora: '16:05', temp: 4.2,
+      etaFrontera: null, etaDestino: '14:05', cita: '15:00', entregado: false,
+      incidencias: ['Parada de 30 min para comer en Zacatecas (14:20), confirmada con el operador'],
+      hitos: [['Llegada a planta','06:50'],['Carga completada','10:50'],['Salida de planta','11:50']] },
+    adjuntos: {},
+    quick: ['¿Dónde va la unidad?', '¿Cómo va la temperatura de la caja?', '¿Me pasas los datos de la unidad y el operador?', '¿Ya verificaron los sellos?', '¿Hubo alguna incidencia en el camino?', 'Necesito hablar con alguien de Transportes Demo'] },
+  { id: 'excel', name: 'Cliente Beta · «Seguimiento de unidades» en Excel',
+    desc: 'Reporte por correo con el logo del cliente y las columnas del seguimiento de unidades.',
+    trig: 'Horario 08:00 · 14:00 · 20:00', cliente: 'Cliente Beta', grupo: 'Transportes Demo · Cliente Beta', grupoSub: 'Grupo de WhatsApp · 4 participantes',
+    correoA: 'trafico@clientebeta.example, calidad@clientebeta.example',
+    regla: { canal: 'Correo con Excel', freq: null, horario: ['08:00','14:00','20:00'], formato: 'Excel «Seguimiento de unidades» con logo', campos: ['oc','unidad','estado','ubic','temp','eta'] },
+    sim: '20:00',
+    viaje: { oc: 'OC-61522', ref: 'FB-1187', tracto: 'BT341', caja: '812', placasCaja: '71-TR-9D', operador: 'M. Torres', origen: 'Guadalajara, Jal.', destino: 'Saltillo, Coah.', producto: 'Frutas y verduras', tempProg: 5, tol: 1,
+      estado: 'En el CEDIS del cliente en Saltillo', ubic: 'CEDIS del cliente, Saltillo, Coah.', ubicHora: '19:45', temp: 5.1,
+      etaFrontera: null, etaDestino: '23:10', cita: '06:30 del 02/12', entregado: false, causa: 'esperando turno de descarga',
+      hitos: [['Llegada a planta','08:05 (30/11)'],['Salida de planta','14:30 (30/11)'],['Llegada a punto de control','09:50']] },
+    filas: [
+      { destino: 'Monterrey, N.L.', fecha: '29/11/2026', origen: 'Zapopan', tracto: 'BT327', caja: '806', llEmp: '29/11 10:20', salEmp: '30/11 06:45', etaFr: '30/11 23:40', llFr: '01/12 01:15', llBod: '01/12 05:30', com: 'Descargada en bodega; evidencias enviadas' },
+      { destino: 'Saltillo, Coah.', fecha: '30/11/2026', origen: 'Guadalajara', tracto: 'BT341', caja: '812', llEmp: '30/11 08:05', salEmp: '30/11 14:30', etaFr: '01/12 08:30', llFr: '01/12 09:50', llBod: '', com: 'En CEDIS de Saltillo, esperando turno de descarga' },
+      { destino: 'Torreón, Coah.', fecha: '01/12/2026', origen: 'Tlaquepaque', tracto: 'BT356', caja: '829', llEmp: '01/12 07:40', salEmp: '01/12 13:55', etaFr: '02/12 09:20', llFr: '', llBod: '', com: 'En tránsito por Carr. 54, Zacatecas' } ],
+    adjuntos: { rep: { tipo: 'XLSX', nombre: 'Seguimiento_ClienteBeta_01-12_2000.xlsx', desc: 'Logos de la empresa y del cliente · 3 viajes · columnas del seguimiento', ok: true, tabla: true } },
+    quick: ['¿Me reenvían el reporte?', '¿Por qué sigue la unidad en Saltillo?', '¿Cuál es la temperatura de la caja 812?', '¿En qué fecha y horario me pueden confirmar el siguiente servicio?'] },
+  { id: 'retraso', name: 'Cliente Alfa · Retraso por cierre de carretera, cita en riesgo',
+    desc: 'La nueva ETA rebasa la cita en la bodega del cliente: ADA avisa al cliente y al programador de Operaciones.',
+    trig: 'Evento: ETA recalculada', cliente: 'Cliente Alfa', grupo: 'Transportes Demo · Cliente Alfa', grupoSub: 'Grupo de WhatsApp · 7 participantes',
+    regla: { canal: 'Grupo de WhatsApp', freq: 180, horario: null, formato: 'Mensaje', campos: ['oc','ref','unidad','estado','ubic','temp','eta','prox'] },
+    sim: '10:40',
+    viaje: { oc: 'OC-61407', ref: 'EXP-30552', estado: 'Detenida por cierre parcial de carretera', ubic: 'Carr. 57, Saltillo, Coah.', ubicHora: '10:35', temp: 4.6,
+      etaFrontera: null, etaDestinoPlan: '14:05', etaDestino: '16:45', cita: '15:00', entregado: false, causa: 'cierre parcial de carretera por accidente',
+      hitos: [['Salida de planta','11:50 (30/11)'],['Paso por punto de control','07:35']] },
+    adjuntos: {},
+    quick: ['¿Van a llegar a la cita?', '¿Pueden reprogramar para más tarde?', '¿Dónde está ahora?', 'Gracias por avisar'] },
+  { id: 'noche', name: 'Cliente Gamma · Consulta de madrugada, viaje entregado',
+    desc: 'El cliente pregunta de madrugada; ADA responde al momento y comparte documentos y evidencias.',
+    trig: 'Mensaje entrante', cliente: 'Cliente Gamma', grupo: 'Transportes Demo · Cliente Gamma', grupoSub: 'Grupo de WhatsApp · 5 participantes',
+    regla: { canal: 'Grupo de WhatsApp y correo', freq: 240, horario: null, formato: 'Mensaje', campos: ['oc','ref','unidad','estado','ubic','eta'] },
+    sim: '01:15', inicial: 'Buenas noches, ¿cómo va la unidad de la OC-61288?',
+    viaje: { oc: 'OC-61288', ref: 'AG-4410', tracto: 'BT372', caja: '845', placasCaja: '64-RX-2P', operador: 'J. Salas', origen: 'Guadalajara, Jal.', destino: 'Monterrey, N.L.',
+      producto: 'Congelados', tempProg: -18, tol: 2, temp: -18.3, estado: 'Descarga completada', ubic: 'Bodega del cliente, Monterrey, N.L.', ubicHora: '00:40',
+      sellos: { numero: 'SL-463019', estado: 'Verificados con foto en planta (17:20) y en bodega al descargar (00:10)' },
+      etaFrontera: null, etaDestino: null, cita: '23:30', entregado: true, descarga: '00:35',
+      hitos: [['Paso por punto de control','21:05'],['Llegada a bodega','23:10'],['Descarga completada','00:35']] },
+    adjuntos: { pod: { tipo: 'PDF', nombre: 'Evidencias_OC-61288.pdf', desc: 'Remisión firmada, sellos y 4 fotos de descarga', ok: true } },
+    quick: ['¿Me mandan las evidencias?', '¿Qué documentación se entregó?', '¿A qué hora descargó?', 'La factura viene mal', 'Gracias'] },
+];
+SCENARIOS.forEach(s => { s.viaje = Object.assign({}, BASE_VIAJE, s.viaje); });
+
+const SUPUESTOS = [
+  'Viajes de transporte refrigerado entre Guadalajara, Monterrey y ciudades cercanas. Son datos de ejemplo, no de un cliente real.',
+  'Temperatura en °C, programada por producto (lácteos 4 °C, frutas y verduras 5 °C, congelados −18 °C en el ejemplo). Tolerancia supuesta de ±1 °C (±2 °C en congelados).',
+  'Cada cliente tiene su regla: canal, frecuencia u horario, formato y datos. El Excel usa las columnas de un «Seguimiento de unidades» típico.',
+  'ADA responde sola: ubicación, ETA, temperatura, datos de unidad, placas y operador, sellos, documentos, incidencias y evidencias.',
+  'Pasa a una persona: confirmar fecha y horario de servicio y reprogramar citas (programador de Operaciones); facturación, cotizaciones y quejas (Atención a clientes).',
+  'Empresa, clientes, órdenes, tractos, cajas, placas y operadores son ficticios.'
+];
+const PENDIENTES = [
+  'Uno o dos clientes para la Fase 1 y quién del cliente recibe los mensajes',
+  'Horario de envío del reporte por cliente y horas que hoy dedica el equipo a actualizar estatus',
+  'Tolerancia de temperatura por producto y fuente de la lectura de la caja',
+  'Dónde se registran sellos, documentos y evidencias para que ADA los comparta',
+  'Si el programador o Atención a clientes recibe cada tipo de escalamiento, y en qué horario',
+  'Si algunos clientes prefieren no recibir mensajes que parezcan automatizados',
+  'Acceso a datos de viaje y GPS (GPS, TMS o el Excel de seguimiento)'
+];
+const STORE = 'sim-ada-generica-clientes-v1';
+
+const S = { gen: 0, sc: null, started: false, status: 'idle', busy: false, steps: 0, simMin: 0,
+  chats: {}, unread: {}, active: 'principal', typing: null, transcript: [] };
+let sample = null;
+const now = () => hm(S.simMin);
+function tick(min) { S.simMin += min; $('clock').textContent = 'Hora simulada ' + now(); }
+
+/* ===== Registro ===== */
+const KIND = { trigger:'Disparador', in:'Entrada', ok:'Consulta', action:'Acción', info:'Regla', ai:'IA', wait:'En espera', warn:'Alerta', end:'Cierre' };
+function log(kind, title, d, code, chip) {
+  const ol = $('log'); ol.querySelector('.empty')?.remove(); ol.querySelectorAll('.live').forEach(n => n.classList.remove('live'));
+  S.steps++;
+  const cls = kind === 'ai' ? 'info' : kind === 'in' ? 'trigger' : kind;
+  const li = document.createElement('li'); li.className = 'step ' + cls + (kind === 'wait' ? ' live' : '');
+  const icon = { ok:'✓', warn:'!', end:'■' }[cls] || S.steps;
+  li.innerHTML = `<span class="t">${now()}</span><span class="dot">${icon}</span><div class="body"><div class="row1"><span class="title"></span><span class="chip">${chip || KIND[kind]}</span></div><div class="d"></div>${code ? '<pre></pre>' : ''}</div><span class="rail" aria-hidden="true"></span>`;
+  li.querySelector('.title').textContent = title; li.querySelector('.d').textContent = d || '';
+  if (code) li.querySelector('pre').textContent = typeof code === 'string' ? code : JSON.stringify(code, null, 2);
+  ol.appendChild(li); ol.scrollTop = ol.scrollHeight; $('logHint').textContent = `${S.steps} pasos`; return li;
+}
+function summary(t) { const ol = $('log'), s = document.createElement('li'); s.className = 'summary'; s.textContent = t; ol.appendChild(s); ol.scrollTop = ol.scrollHeight; }
+function emptyLog() { $('log').innerHTML = `<li class="empty"><div class="caps">Qué hace ADA</div><ol><li><b>Lee</b> las reglas del cliente: canal, horario, formato y datos.</li><li><b>Consulta</b> el viaje en GPS, telemetría y TMS.</li><li><b>Envía</b> el estatus por WhatsApp o el Excel por correo.</li><li><b>Responde</b> al momento las preguntas del cliente.</li><li><b>Escala</b> a Atención a clientes lo que necesita a una persona.</li></ol></li>`; $('logHint').textContent = '0 pasos'; }
+
+/* ===== Chat ===== */
+function renderTabs() {
+  $('tabs').innerHTML = Object.keys(CONTACTS).map(c => `<button class="tab" role="tab" type="button" aria-selected="${S.active===c}" data-c="${c}">${CONTACTS[c].tab}${S.unread[c] ? `<span class="n">${S.unread[c]}</span>` : ''}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => setActive(b.dataset.c));
+}
+const initials = n => n.replace(/^Transportes Demo · |^Correo · /, '').split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase();
+function renderChat() {
+  const c = S.active, info = CONTACTS[c];
+  $('chatHead').innerHTML = `<span class="av"></span><div><div class="nm"></div><div class="sub"></div></div><span class="wa">${c === 'correo' ? 'Correo' : 'WhatsApp'}</span>`;
+  $('chatHead').querySelector('.av').textContent = initials(info.name());
+  $('chatHead').querySelector('.nm').textContent = info.name(); $('chatHead').querySelector('.sub').textContent = info.sub();
+  const box = $('msgs'); box.innerHTML = '';
+  if (!S.chats[c].length) { const e = document.createElement('div'); e.className = 'sys'; e.textContent = S.started ? 'Sin mensajes en esta conversación.' : 'La conversación aparece cuando corre el flujo.'; box.appendChild(e); }
+  S.chats[c].forEach(m => box.appendChild(bubble(m)));
+  if (S.typing === c) { const t = document.createElement('div'); t.className = 'typing'; t.innerHTML = `${ADA}<span>ADA está escribiendo</span><span class="dots"><i></i><i></i><i></i></span>`; box.appendChild(t); }
+  box.scrollTop = box.scrollHeight; renderQuick(); renderTabs();
+}
+function fmt(text) {
+  return esc(text).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+    .replace(/\[\[(\w+):([A-Za-z0-9_-]+)\]\]/g, (m, tipo, id) => renderAttachment(tipo, id));
+}
+function renderAttachment(tipo, id) {
+  const a = (S.sc.adjuntos || {})[id];
+  if (!a) return '';
+  if (!a.ok) return '<span class="vpend">en proceso</span>';
+  if (tipo === 'TABLA') {
+    if (!a.tabla || !S.sc.filas) return '';
+    const H = ['Destino','Fecha de carga','Origen','Tracto','Caja','Llegada a planta','Salida de planta','ETA a punto de control','Llegada a punto de control','Llegada a bodega','Localización actual y comentarios'];
+    const K = ['destino','fecha','origen','tracto','caja','llEmp','salEmp','etaFr','llFr','llBod','com'];
+    return '<span class="xls"><span class="xls-h"><b>SEGUIMIENTO DE UNIDADES</b><small>Transportes Demo · ' + esc(S.sc.cliente) + '</small></span><span class="xls-w"><table><thead><tr>' + H.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + S.sc.filas.map(f => '<tr>' + K.map(k => '<td' + (k === 'com' ? ' class="com"' : '') + '>' + esc(f[k] || '') + '</td>').join('') + '</tr>').join('') + '</tbody></table></span></span>';
+  }
+  const pdf = a.tipo === 'PDF';
+  return `<span class="vid"><span class="doc${pdf ? ' pdf' : ''}">${pdf ? 'PDF' : 'XLSX'}</span><span><b>${esc(a.nombre)}</b><small>${esc(a.desc)}</small></span></span>`;
+}
+function bubble(m) {
+  const d = document.createElement('div');
+  if (m.dir === 'sys') { d.className = 'sys'; d.textContent = m.text; return d; }
+  d.className = 'msg ' + m.dir;
+  if (m.dir === 'out') { const f = document.createElement('div'); f.className = 'from'; f.innerHTML = ADA + `<span>${esc(FIRMA)}</span>`; d.appendChild(f); }
+  const b = document.createElement('span'); if (m.dir === 'out') b.innerHTML = m.html; else b.textContent = m.text; d.appendChild(b);
+  const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = m.time + (m.dir === 'out' ? ' ✓✓' : ''); d.appendChild(meta); return d;
+}
+function setActive(c) { S.active = c; S.unread[c] = 0; renderChat(); }
+function push(c, m) { S.chats[c].push(m); if (c !== S.active) S.unread[c]++; renderChat(); }
+async function say(c, text) {
+  const g = S.gen; S.typing = c; renderChat(); await sleep(Math.min(1400, 450 + text.length * 3)); if (g !== S.gen) throw 'stale';
+  S.typing = null; push(c, { dir: 'out', text, html: fmt(text), time: now() });
+  if (c === 'principal') S.transcript.push({ who: 'ADA', text }); await sleep(200);
+}
+function sys(c, text) { push(c, { dir: 'sys', text }); }
+const canReply = () => CONTACTS[S.active].responde && (S.status === 'waiting' || S.status === 'resolved') && !S.busy;
+function renderQuick() {
+  const qr = $('qr'); qr.innerHTML = ''; const can = canReply();
+  const show = CONTACTS[S.active].responde && (S.status === 'waiting' || S.status === 'resolved');
+  if (show) {
+    const g = document.createElement('button'); g.type = 'button'; g.className = 'ghost'; g.textContent = 'Simular que no responde'; g.disabled = !can; g.onclick = noReply; qr.appendChild(g);
+  }
+  qr.hidden = !show; $('text').disabled = !can; $('sendBtn').disabled = !can;
+  if (typeof acUpdate === 'function') setTimeout(acUpdate, 0);
+  const as = $('asWho');
+  if (show) { as.innerHTML = 'Respondes como <b></b>'; as.querySelector('b').textContent = 'el equipo de ' + S.sc.cliente; }
+  else as.textContent = !CONTACTS[S.active].responde ? 'Vista de solo lectura en esta simulación.' : S.status === 'escalated' ? 'La conversación pasó a Atención a clientes de Transportes Demo.' : S.status === 'closed' ? 'Flujo cerrado. Reinicia para probar de nuevo.' : 'Ejecuta el disparador para empezar.';
+}
+
+/* ===== Datos del viaje y mensajes ===== */
+const V = () => S.sc.viaje;
+function tempState(v) { const d = v.temp - v.tempProg; return Math.abs(d) <= v.tol ? 'en rango' : d < 0 ? 'abajo del rango' : 'sobre el rango'; }
+function tempTxt(v) { return dec(v.temp.toFixed(1)) + ' °C (programada ' + v.tempProg + ' °C) · ' + tempState(v); }
+function nextUpdate() {
+  const r = S.sc.regla;
+  if (r.freq) return hm(S.simMin + r.freq);
+  const t = r.horario.map(toMin).find(x => x > S.simMin); return t != null ? hm(t) : r.horario[0] + ' de mañana';
+}
+function etaLine(v) {
+  if (v.entregado) return 'Descarga completada a las ' + v.descarga;
+  if (v.etaFrontera) return 'ETA a punto de control: ' + v.etaFrontera + ' · a bodega: ' + v.etaDestino;
+  return 'ETA a bodega: ' + v.etaDestino + (v.cita ? ' (cita ' + v.cita + ')' : '');
+}
+function unidadTxt(v) { return 'Tracto ' + v.tracto + ' · Caja ' + v.caja + ' (placas ' + v.placasCaja + ') · Operador ' + v.operador; }
+function statusMsg() {
+  const v = V(), c = S.sc.regla.campos, L = ['*Transportes Demo · Estatus de viaje*', ''];
+  if (c.includes('oc')) L.push('Orden de carga: ' + v.oc);
+  if (c.includes('ref')) L.push('Referencia: ' + v.ref);
+  if (c.includes('unidad')) L.push('Tracto ' + v.tracto + ' · Caja ' + v.caja);
+  if (c.includes('estado')) L.push('Estado: ' + v.estado);
+  if (c.includes('ubic')) L.push('Ubicación: ' + v.ubic + ' (' + v.ubicHora + ')');
+  if (c.includes('temp')) L.push('Temperatura de la caja: ' + tempTxt(v));
+  if (c.includes('eta')) L.push(etaLine(v));
+  if (c.includes('prox')) { L.push(''); L.push('Próxima actualización: ' + nextUpdate() + ', o antes si cambia el estado.'); }
+  return L.join('\n');
+}
+function snapshot() {
+  const v = V();
+  return { cliente: S.sc.cliente, hora_simulada: now(), orden_carga: v.oc, referencia: v.ref, tracto: v.tracto, caja: v.caja, placas_caja: v.placasCaja, operador: v.operador,
+    producto: v.producto, origen: v.origen, destino: v.destino, estado: v.estado, ubicacion: v.ubic, ubicacion_hora: v.ubicHora,
+    temperatura_f: v.temp, temperatura_programada_f: v.tempProg, estado_temperatura: tempState(v),
+    proceso_de_carga: v.carga, sellos: v.sellos, documentacion: v.docs, incidencias_en_camino: v.incidencias,
+    eta_punto_control: v.etaFrontera, eta_bodega: v.etaDestino, eta_planificada: v.etaDestinoPlan || null,
+    cita_bodega: v.cita, entregado: v.entregado, hora_descarga: v.descarga || null, causa_retraso: v.causa || null,
+    hitos: v.hitos.map(h => h[0] + ' ' + h[1]), viajes_del_reporte: S.sc.filas || [],
+    adjuntos_disponibles: Object.entries(S.sc.adjuntos || {}).filter(([k, a]) => a.ok).map(([k, a]) => ({ id: k, tipo: a.tipo, nombre: a.nombre })),
+    reglas_cliente: { canal: S.sc.regla.canal, frecuencia_min: S.sc.regla.freq, horario: S.sc.regla.horario, proxima_actualizacion: nextUpdate() } };
+}
+
+function renderState() {
+  const v = V(), r = S.sc.regla;
+  const kv = (k, val) => `<div class="kv"><div class="k">${k}</div><div class="v">${esc(val)}</div></div>`;
+  const riesgo = !v.entregado && v.cita && v.etaDestino && toMin(v.etaDestino) > toMin(v.cita) && toMin(v.etaDestino) - toMin(v.cita) < 600;
+  const ts = tempState(v);
+  $('obj').innerHTML = kv('Orden de carga', v.oc) + kv('Cliente', S.sc.cliente) + kv('Tracto · caja', v.tracto + ' · ' + v.caja) + kv('Operador', v.operador)
+    + kv('Estado', v.estado) + kv('Ubicación', v.ubic) + kv('Temperatura', dec(v.temp.toFixed(1)) + ' °C / ' + v.tempProg + ' °C') + kv(v.entregado ? 'Descarga' : 'ETA bodega', v.entregado ? v.descarga : v.etaDestino + ' · cita ' + v.cita)
+    + `<div class="tags"><span class="tag brand">${esc(r.canal)}</span><span class="tag brand">${esc(r.freq ? 'Cada ' + (r.freq / 60) + ' h' : 'Horario ' + r.horario.join(' · '))}</span><span class="tag">${esc(v.producto)}</span>`
+    + `<span class="tag ${ts === 'en rango' ? 'ok' : 'err'}">Temperatura ${ts}</span>`
+    + (v.entregado ? '<span class="tag ok">Entregado</span>' : riesgo ? '<span class="tag err">Cita en riesgo</span>' : '<span class="tag ok">A tiempo para la cita</span>')
+    + (S.status === 'escalated' ? '<span class="tag warn">Escalado a una persona</span>' : '') + '</div>';
+  $('objHint').textContent = v.origen + ' → ' + v.destino;
+  $('trigPill').textContent = S.sc.trig;
+}
+
+/* ===== Ejecución ===== */
+async function run(fn) { S.busy = true; renderQuick(); const g = S.gen; try { await fn(g); } catch (e) { if (e !== 'stale') console.error(e); } finally { if (g === S.gen) { S.busy = false; renderChat(); } } }
+function reset() {
+  S.gen++; S.sc = SCENARIOS[+$('preset').value]; S.started = false; S.busy = false; S.steps = 0; S.typing = null; S.status = 'idle'; S.transcript = [];
+  S.simMin = toMin(S.sc.sim); tick(0);
+  S.chats = {}; S.unread = {}; Object.keys(CONTACTS).forEach(c => { S.chats[c] = []; S.unread[c] = 0; }); S.active = 'principal';
+  $('presetDesc').textContent = S.sc.desc; $('go').disabled = false; emptyLog(); renderState(); renderChat();
+}
+const consultaViaje = () => ({ request: 'GET /viajes/' + V().oc, response: { estado: V().estado, ubicacion: V().ubic, hora_gps: V().ubicHora, eta_bodega: V().etaDestino, cita: V().cita } });
+async function start(g) {
+  S.started = true; $('go').disabled = true;
+  const sc = S.sc, v = V(), r = sc.regla, st = ms => sleep(ms).then(() => { if (g !== S.gen) throw 'stale'; });
+  if (sc.id === 'prog') {
+    log('trigger', 'Estatus programado', 'Toca el envío de las ' + now() + ' para ' + sc.cliente + ' (cada ' + r.freq / 60 + ' h).'); await st(380);
+    log('info', 'Reglas del cliente', 'Canal, formato y datos que recibe este cliente.', { canal: r.canal, frecuencia_min: r.freq, campos: r.campos }); await st(380);
+    log('ok', 'Consultar viaje en TMS y GPS', 'Viaje ' + v.oc + ' · ' + v.estado + '.', consultaViaje()); await st(380);
+    log('ok', 'Leer temperatura de la caja', 'Caja ' + v.caja + ': ' + tempTxt(v) + '.'); await st(380);
+    await say('principal', statusMsg());
+    log('action', 'Enviar estatus al grupo', 'Mensaje entregado en ' + sc.grupo + '. Próximo envío: ' + nextUpdate() + '.');
+  } else if (sc.id === 'excel') {
+    log('trigger', 'Horario fijo de reporte', 'Envío de las ' + now() + ' (horario del cliente: ' + r.horario.join(', ') + ').'); await st(380);
+    log('info', 'Reglas del cliente', 'Excel «Seguimiento de unidades» con los logos de la empresa y del cliente, por correo, con todos sus viajes activos.', { canal: r.canal, horario: r.horario, destinatarios: sc.correoA.split(', ') }); await st(380);
+    log('ok', 'Consultar viajes activos del cliente', sc.filas.length + ' viajes activos de ' + sc.cliente + '.', sc.filas.map(f => ({ tracto: f.tracto, caja: f.caja, destino: f.destino, comentario: f.com }))); await st(380);
+    log('action', 'Generar Excel', 'Plantilla de ' + sc.cliente + ': ' + sc.adjuntos.rep.nombre + '.'); await st(380);
+    await say('correo', '*Asunto:* Seguimiento de unidades Transportes Demo · ' + sc.cliente + ' · 01/12 ' + now() + '\n\nBuenas noches, equipo de ' + sc.cliente + ':\n\nLes compartimos el seguimiento de sus ' + sc.filas.length + ' unidades a las ' + now() + '. Todas las cajas están en rango de temperatura.\n[[XLSX:rep]][[TABLA:rep]]Próximo reporte: ' + nextUpdate() + '.\n\nSaludos,\nAtención a clientes · Betos Trucking');
+    log('action', 'Enviar correo', 'Enviado a ' + sc.correoA + '.');
+    sys('principal', 'Reporte de las ' + now() + ' enviado por correo. El cliente puede consultar aquí en cualquier momento.');
+  } else if (sc.id === 'retraso') {
+    const atraso = toMin(v.etaDestino) - toMin(v.etaDestinoPlan), sobreCita = toMin(v.etaDestino) - toMin(v.cita);
+    log('trigger', 'ETA recalculada', 'La unidad sigue detenida en ' + v.ubic + '.'); await st(380);
+    log('ok', 'Consultar viaje en TMS y GPS', 'Nueva ETA a bodega ' + v.etaDestino + ' (planificada ' + v.etaDestinoPlan + ', +' + atraso + ' min).', consultaViaje()); await st(380);
+    log('info', 'Regla: llegada tarde', 'La ETA rebasa la cita en bodega (' + v.cita + ') por ' + sobreCita + ' min. Se avisa al cliente y al programador de Operaciones.'); await st(380);
+    await say('principal', '*Transportes Demo · Aviso de retraso*\n\nOrden de carga: ' + v.oc + '\nTracto ' + v.tracto + ' · Caja ' + v.caja + '\nEstado: ' + v.estado + ' (' + v.causa + ')\nNueva ETA a bodega: ' + v.etaDestino + ' (cita ' + v.cita + ')\nTemperatura de la caja: ' + tempTxt(v) + '\n\nNuestro equipo ya está revisando el caso y les confirmará si se requiere ajustar la cita.');
+    log('action', 'Avisar al cliente', 'Aviso de retraso entregado en ' + sc.grupo + '.'); await st(300);
+    await say('atencion', '*Alerta ADA · Cita en riesgo*\n\n*Para:* Programador de Operaciones\n*Cliente:* ' + sc.cliente + '\n*Orden de carga:* ' + v.oc + '\n*Unidad:* ' + v.tracto + ' · ' + v.operador + '\n*Causa:* ' + v.causa + '\n*Nueva ETA:* ' + v.etaDestino + ' (cita ' + v.cita + ', +' + sobreCita + ' min)\n*Acción sugerida:* acordar con el cliente reprogramar para más tarde hoy.\n\nYa avisé al cliente en su grupo.');
+    log('warn', 'Alerta al programador', 'Cita en riesgo por ' + sobreCita + ' min. El programador decide si se reprograma.');
+  } else if (sc.id === 'noche') {
+    log('trigger', 'Mensaje entrante', 'Llega una consulta al grupo de ' + sc.cliente + ' a las ' + now() + ', fuera del horario de oficina.');
+    S.status = 'waiting';
+    await handleMsg(sc.inicial, g, true);
+    return;
+  }
+  S.status = 'waiting'; renderState();
+  log('wait', 'Esperando mensajes del cliente', 'ADA responde al momento cualquier consulta en el grupo.');
+}
+function noReply() {
+  if (!canReply()) return;
+  run(async () => {
+    tick(30);
+    log('end', 'Sin mensajes del cliente', 'No se requiere seguimiento. El siguiente estatus sale a las ' + nextUpdate() + ' según la regla del cliente.');
+    summary('Envío cumplido según la regla del cliente, sin intervención del equipo de monitoreo.');
+    S.status = 'closed';
+  });
+}
+
+/* ===== Conversación: IA con guion de respaldo ===== */
+function buildPrompt() {
+  return 'Eres ADA, el agente de IA de SimpliRoute que atiende a los clientes de Transportes Demo (empresa de transporte refrigerado de lácteos, frutas y verduras y congelados entre Guadalajara, Monterrey y otras ciudades de México) en su grupo de WhatsApp. Es una simulación de preventa con datos de ejemplo; compórtate exactamente como en producción.\n' +
+    'PROPÓSITO: responder al momento las consultas de estatus y avisar a una persona de Transportes Demo cuando se necesita.\n' +
+    'REGLAS DE COMUNICACIÓN: español de México, cordial y profesional, máximo 80 palabras, sin emojis, *negritas* de WhatsApp. Temperaturas en °C. Usa solo los datos del JSON; nunca inventes horas, lugares, temperaturas, sellos ni documentos. Hora local del centro de México.\n' +
+    'QUÉ HACER SEGÚN LO QUE ESCRIBA EL CLIENTE:\n' +
+    '1. Ubicación, estado, ETA, punto de control, temperatura, datos de la unidad (tracto, caja, placas, operador), proceso de carga, sellos, documentación o incidencias en camino: responde con los datos e incluye la orden de carga. intencion "estatus".\n' +
+    '2. Evidencias, remisión o fotos: si hay un adjunto PDF disponible escribe [[PDF:id]] con su id; si no, di que se comparten al cerrar el viaje. intencion "documentos".\n' +
+    '3. Reporte o Excel: si hay un adjunto XLSX disponible, reenvíalo con [[XLSX:id]]. intencion "documentos".\n' +
+    '4. Confirmar fecha y horario de un servicio, reprogramar o mover una cita: di que el programador de Operaciones le confirma en breve. intencion "escalar", escalar_a "programador".\n' +
+    '5. Facturación, tarifas, cotizar o solicitar viajes, quejas, o pide hablar con una persona: di que Atención a clientes le dará seguimiento en breve. intencion "escalar", escalar_a "atencion".\n' +
+    '6. Agradecimiento o cierre: responde breve. intencion "cierre", estado "resuelta".\n' +
+    '7. Otra cosa: responde lo que puedas con los datos u ofrece pasarlo a una persona. intencion "otro".\n' +
+    'Acciones posibles: {"tipo":"consultar_viaje"}, {"tipo":"consultar_temperatura"}, {"tipo":"enviar_adjunto","detalle":"id"}.\n' +
+    'DATOS (JSON): ' + JSON.stringify(snapshot()) + '\n' +
+    'CONVERSACIÓN HASTA AHORA:\n' + S.transcript.map(t => t.who + ': ' + t.text).join('\n') + '\n' +
+    'Responde SOLO con un objeto JSON: {"intencion":"estatus|documentos|escalar|cierre|otro","acciones":[{"tipo":"...","detalle":"..."}],"respuesta":"...","estado":"abierta|resuelta|escalada","escalar_a":"programador|atencion|","resumen_supervisor":"..."}';
+}
+function rules(text) {
+  const s = norm(text), v = V(), sc = S.sc, head = 'Orden de carga ' + v.oc + ' · Tracto ' + v.tracto + ' · Caja ' + v.caja;
+  const esc_ = (motivo, resp, para) => ({ intencion: 'escalar', acciones: [{ tipo: 'consultar_viaje' }], estado: 'escalada', escalar_a: para || 'atencion', respuesta: resp, resumen_supervisor: motivo });
+  const ok = (resp, acc) => ({ intencion: 'estatus', acciones: acc || [{ tipo: 'consultar_viaje' }], estado: 'abierta', respuesta: resp });
+  if (/persona|humano|alguien|ejecutiv|hablar con|llamen|marquen/.test(s)) return esc_('El cliente pide hablar con una persona.', 'Con gusto. Una persona de Atención a clientes de Transportes Demo les dará seguimiento en breve en este mismo grupo.');
+  if (/confirm|fecha y horario|siguiente servicio|programar un|disponibilidad/.test(s)) return esc_('El cliente pide confirmar fecha y horario de un servicio.', 'Con gusto. El programador de Operaciones de Transportes Demo revisa la disponibilidad y les confirma fecha y horario en breve.', 'programador');
+  if (/reprogram|mas tarde|cambiar la cita|mover la cita/.test(s)) return esc_('El cliente solicita reprogramar la cita.', 'Entendido. Paso su solicitud al programador de Operaciones de Transportes Demo para acordar el nuevo horario con ustedes. Les confirmamos en breve.', 'programador');
+  if (/factur|tarifa|cotiz|precio|cobro|otro viaje|nuevo viaje|solicitar un viaje/.test(s)) return esc_('Consulta fuera del alcance de ADA (facturación, cotización o nuevo viaje).', 'Gracias por escribir. Este tema lo atiende directamente nuestro equipo de Atención a clientes; ya les pasé su mensaje y les responderán en breve.');
+  if (/queja|molest|inaceptable|multa|siempre llegan tarde/.test(s)) return esc_('El cliente expresa una queja.', 'Lamentamos la situación. Ya pasé su mensaje a Atención a clientes de Transportes Demo para que le den seguimiento personal en breve.');
+  if (/evidenc|foto|remision|acuse|pod/.test(s)) {
+    if (sc.adjuntos.pod && sc.adjuntos.pod.ok) return { intencion: 'documentos', acciones: [{ tipo: 'enviar_adjunto', detalle: 'pod' }], estado: 'abierta', respuesta: 'Claro, aquí están las evidencias de entrega.\n\n' + head + '\nDescarga completada a las ' + v.descarga + '.\n[[PDF:pod]]' };
+    return { intencion: 'documentos', acciones: [{ tipo: 'consultar_viaje' }], estado: 'abierta', respuesta: 'Las evidencias se comparten en cuanto el operador cierre el viaje en destino. Hoy la ETA a bodega es ' + v.etaDestino + '.' };
+  }
+  if (/excel|reporte|archivo|reenv/.test(s)) {
+    if (sc.adjuntos.rep && sc.adjuntos.rep.ok) return { intencion: 'documentos', acciones: [{ tipo: 'enviar_adjunto', detalle: 'rep' }], estado: 'abierta', respuesta: 'Claro, les reenvío el seguimiento de las ' + sc.sim + '.\n[[XLSX:rep]]\nPróximo reporte: ' + nextUpdate() + '.' };
+    return { intencion: 'otro', acciones: [], estado: 'abierta', respuesta: 'Para su cuenta el estatus se envía por este grupo cada ' + sc.regla.freq / 60 + ' h. Si prefieren un reporte en Excel, lo comento con Atención a clientes.' };
+  }
+  if (/sello/.test(s)) return ok('Sí. Sellos *' + v.sellos.numero + '*: ' + v.sellos.estado + '.\n\n' + head);
+  if (/document|carta porte|remision|papeles/.test(s)) return ok('Documentación: ' + v.docs + '.\n\n' + head);
+  if (/placa|datos de la unidad|operador|chofer|quien (maneja|va)|remolque|tracto/.test(s)) return ok('Datos de la unidad asignada:\n\n' + unidadTxt(v) + '\nOrden de carga: ' + v.oc);
+  if (/incidenc|problema|novedad|contratiempo/.test(s)) return ok(v.incidencias.length ? 'Incidencias registradas en el camino:\n\n- ' + v.incidencias.join('\n- ') + '\n\nEstado actual: ' + v.estado + '. ' + etaLine(v) + '.' : 'Sin incidencias registradas en el camino. Estado actual: ' + v.estado + '. ' + etaLine(v) + '.');
+  if (/temp|grado|frio|refrig/.test(s)) return ok('La temperatura de la caja ' + v.caja + ' es de *' + tempTxt(v) + '*, lectura de las ' + v.ubicHora + '.\n\n' + head, [{ tipo: 'consultar_temperatura' }]);
+  if (/cita|a tiempo|van a llegar|llegaran/.test(s) && !v.entregado) {
+    const late = toMin(v.etaDestino) > toMin(v.cita);
+    return late ? esc_('El cliente pregunta si llegarán a la cita; la ETA la rebasa.', 'Con la ETA actual (' + v.etaDestino + ') llegaríamos después de la cita de las ' + v.cita + '. El programador de Operaciones ya revisa el caso y les confirma en breve si conviene ajustar la cita.', 'programador')
+      : ok('Sí, con la ETA actual de ' + v.etaDestino + ' llegamos a tiempo a la cita de las ' + v.cita + '.\n\n' + head);
+  }
+  if (/carga|cargando|planta/.test(s) && !/descarg/.test(s)) return ok('Proceso de carga: ' + v.carga + '.\n\n' + head + '\nEstado: ' + v.estado);
+  if (/detenid|parad|por que sigue/.test(s)) return ok('La unidad está *' + v.estado.charAt(0).toLowerCase() + v.estado.slice(1) + '*' + (v.causa ? ', ' + v.causa : '') + '. Ubicación: ' + v.ubic + ' (' + v.ubicHora + ').\n' + etaLine(v));
+  if (/donde|ubic|posicion|mapa|como va|va la unidad/.test(s)) return ok('Esta es la ubicación actual.\n\n' + head + '\nEstado: ' + v.estado + '\nUbicación: ' + v.ubic + ' (' + v.ubicHora + ')\n' + etaLine(v));
+  if (/hora|eta|llega|cuando|punto de control|descarg/.test(s)) return ok('Les comparto la hora estimada.\n\n' + head + '\nEstado: ' + v.estado + '\n' + etaLine(v));
+  if (/gracias|ok|perfecto|listo|excelente|enterad/.test(s)) return { intencion: 'cierre', acciones: [], estado: 'resuelta', respuesta: 'Con gusto. Seguimos al pendiente y les avisamos de cualquier cambio.' };
+  return { intencion: 'otro', acciones: [{ tipo: 'consultar_viaje' }], estado: 'abierta', respuesta: 'Este es el estado actual de su viaje.\n\n' + head + '\nEstado: ' + v.estado + '\n' + etaLine(v) + '\n\nSi necesitan algo más, con gusto lo paso a una persona del equipo.' };
+}
+function normalize(r) {
+  const out = { intencion: String(r.intencion || 'otro'), acciones: Array.isArray(r.acciones) ? r.acciones.filter(a => a && a.tipo) : [], respuesta: String(r.respuesta || '').trim(), estado: r.estado, escalar_a: r.escalar_a === 'programador' ? 'programador' : 'atencion', resumen_supervisor: r.resumen_supervisor || '' };
+  if (!['abierta','resuelta','escalada'].includes(out.estado)) out.estado = 'abierta';
+  if (out.intencion === 'escalar') out.estado = 'escalada';   // regla dura: escalar siempre pasa a una persona
+  if (out.estado === 'escalada' && !out.resumen_supervisor) out.resumen_supervisor = 'Consulta que requiere a una persona.';
+  out.respuesta = out.respuesta.replace(/\[\[(\w+):([A-Za-z0-9_-]+)\]\]/g, (m, t, id) => (S.sc.adjuntos[id] && S.sc.adjuntos[id].ok) ? m : '');
+  if (!out.respuesta) out.respuesta = 'Con gusto lo reviso y les confirmo en breve.';
+  return out;
+}
+function actionStep(a) {
+  const v = V();
+  if (a.tipo === 'consultar_viaje') { log('ok', 'Consultar viaje en TMS y GPS', v.oc + ' · ' + v.estado + '.', consultaViaje()); return true; }
+  if (a.tipo === 'consultar_temperatura') { log('ok', 'Leer temperatura de la caja', 'Caja ' + v.caja + ': ' + tempTxt(v) + '.', { request: 'GET /telemetria/caja/' + v.caja, response: { temperatura_c: v.temp, programada_c: v.tempProg, hora: v.ubicHora } }); return true; }
+  if (a.tipo === 'enviar_adjunto') { const ad = S.sc.adjuntos[a.detalle]; if (!ad) return false; log('action', 'Adjuntar documento', ad.nombre + '.'); return true; }
+  return false;
+}
+async function askAI() {
+  if (!sample) throw { code: 'unavailable' };
+  const r = await sample.json(buildPrompt(), { modelTier: 'default', cache: false });
+  if (!r || typeof r.respuesta !== 'string' || !r.respuesta.trim()) throw { code: 'invalid_json' };
+  return r;
+}
+async function handleMsg(text, g, first) {
+  tick(first ? 0 : 2); push('principal', { dir: 'in', text, time: now() }); S.transcript.push({ who: 'Cliente', text });
+  log('in', 'Mensaje del cliente', '“' + text + '”');
+  S.typing = 'principal'; renderChat();
+  let res, via, note = '';
+  try { res = await askAI(); via = 'IA'; }
+  catch (e) {
+    const code = e && e.code;
+    if (['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)) { sample = null; setEngine('local'); }
+    if (code && code !== 'unavailable') note = ' La IA no respondió (' + code + ').';
+    res = rules(text); via = 'guion local';
+  }
+  if (g !== S.gen) throw 'stale';
+  S.typing = null; res = normalize(res);
+  log('ai', 'Intención: ' + res.intencion, 'Motor: ' + via + '.' + note, { intencion: res.intencion, estado: res.estado, acciones: res.acciones });
+  for (const a of res.acciones) { if (actionStep(a)) await sleep(220); if (g !== S.gen) throw 'stale'; }
+  await say('principal', res.respuesta);
+  log('action', 'Responder por WhatsApp', 'Respuesta entregada en el grupo en menos de un minuto (hoy: 5 a 10 min).');
+  if (res.estado === 'escalada') return escalate(res, text);
+  S.status = res.estado === 'resuelta' ? 'resolved' : 'waiting'; renderState();
+  log('wait', 'Esperando mensajes del cliente', res.estado === 'resuelta' ? 'Consulta resuelta. ADA sigue atenta al grupo.' : 'ADA sigue atenta al grupo.');
+}
+function send(text) {
+  text = (text || '').trim(); if (!text || !canReply()) return; $('text').value = '';
+  run(g => handleMsg(text, g));
+}
+async function escalate(res, lastText) {
+  const v = V(), para = res.escalar_a === 'programador' ? 'Programador de Operaciones' : 'Atención a clientes';
+  await say('atencion', '*ADA · Caso para atención personal*\n\n*Para:* ' + para + '\n*Cliente:* ' + S.sc.cliente + '\n*Orden de carga:* ' + v.oc + '\n*Motivo:* ' + res.resumen_supervisor + '\n*Último mensaje:* “' + lastText + '”\n*Estado del viaje:* ' + v.estado + ' · ' + etaLine(v) + '\n\nYa le avisé al cliente que una persona le dará seguimiento.');
+  sys('principal', 'ADA pasó la conversación a ' + para + ' de Transportes Demo.');
+  log('warn', 'Escalar a ' + para, res.resumen_supervisor);
+  S.status = 'escalated'; renderState();
+  log('end', 'Conversación escalada', 'Una persona continúa la atención. ADA sigue enviando los estatus programados.');
+  summary('ADA atendió la consulta inicial y entregó el caso con contexto completo a ' + para + '.');
+}
+function setEngine(st) { const el = $('engine'); el.textContent = st === 'ai' ? 'IA activa' : st === 'connecting' ? 'Conectando IA…' : 'Guion local'; el.classList.toggle('off', st !== 'ai'); }
+
+/* ===== Supuestos y pendientes ===== */
+function renderTodo() {
+  let done = {}; try { done = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) {}
+  $('assume').innerHTML = SUPUESTOS.map(s => '<li>' + esc(s) + '</li>').join('');
+  $('todo').innerHTML = PENDIENTES.map((p, i) => `<li><label><input type="checkbox" data-i="${i}"${done[i] ? ' checked' : ''}><span>${esc(p)}</span></label></li>`).join('');
+  const upd = () => { const n = $('todo').querySelectorAll('input:checked').length; $('todoHint').textContent = n + ' de ' + PENDIENTES.length + ' resueltos'; };
+  $('todo').querySelectorAll('input').forEach(cb => cb.onchange = () => { done[cb.dataset.i] = cb.checked; try { localStorage.setItem(STORE, JSON.stringify(done)); } catch (e) {} upd(); });
+  upd();
+}
+
+/* ===== Arranque ===== */
+SCENARIOS.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; $('preset').appendChild(o); });
+$('preset').addEventListener('change', reset);
+$('form').addEventListener('submit', e => { e.preventDefault(); if (!S.started) run(start); });
+$('reset').addEventListener('click', reset);
+$('composer').addEventListener('submit', e => { e.preventDefault(); send($('text').value); });
+/* Autocompletado: sugiere el resto del mensaje mientras se escribe; nunca envía solo */
+let acSug = '';
+function acUpdate() {
+  const el = $('text'), v = el.value, nv = norm(v).trim();
+  acSug = '';
+  if (!el.disabled && nv.length >= 2 && S.sc) {
+    const hit = (S.sc.quick || []).find(q => norm(q).startsWith(norm(v)) && q.length > v.length);
+    if (hit) acSug = v + hit.slice(v.length);
+  }
+  const g = $('acghost'); g.innerHTML = acSug ? '<i>' + esc(v) + '</i>' + esc(acSug.slice(v.length)) : '';
+  g.scrollLeft = el.scrollLeft;
+  const as = $('asWho'); const tip = as.querySelector('.actip');
+  if (acSug && !tip) as.insertAdjacentHTML('beforeend', '<span class="actip"> · <kbd>Tab</kbd> para completar</span>');
+  if (!acSug && tip) tip.remove();
+}
+$('text').addEventListener('input', acUpdate);
+$('text').addEventListener('scroll', () => { $('acghost').scrollLeft = $('text').scrollLeft; });
+$('text').addEventListener('keydown', e => {
+  const el = $('text');
+  if (acSug && (e.key === 'Tab' || (e.key === 'ArrowRight' && el.selectionStart === el.value.length))) {
+    e.preventDefault(); el.value = acSug; acUpdate(); el.setSelectionRange(el.value.length, el.value.length);
+  } else if (e.key === 'Escape') { acSug = ''; $('acghost').innerHTML = ''; }
+});
+renderTodo(); reset(); setEngine('connecting');
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('sample').then(s => { sample = s; setEngine(s ? 'ai' : 'local'); }).catch(() => setEngine('local'));
+else setEngine('local');
+})();
+</script>
+</body></html>
