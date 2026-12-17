@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía – Optimización de rutas vía API | SimpliRoute</title>
+<style>
+  :root {
+    --navy: #010D47;
+    --purple: #4b3bef;
+    --gold: #e7b670;
+    --bright: #0666EE;
+    --soft: #eef0fb;
+    --warm: #fff7e6;
+    --bg: #f4f6f9;
+    --ok: #16a34a;
+    --no: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: #1a1a2e;
+    line-height: 1.6;
+  }
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 4px solid var(--gold);
+  }
+  header .left { display: flex; align-items: center; gap: 20px; }
+  header img { height: 38px; }
+  header .subtitle { font-size: 13px; opacity: 0.7; }
+  header .badge {
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  header .hgroup { display: flex; align-items: center; gap: 14px; }
+  header .home-btn {
+    text-decoration: none; background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(231,182,112,0.6); font-size: 12px; font-weight: 700;
+    padding: 6px 14px; border-radius: 20px; white-space: nowrap; transition: all 0.15s;
+  }
+  header .home-btn:hover { background: var(--gold); color: var(--navy); }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 36px 24px 60px; }
+
+  .intro-box {
+    background: var(--navy);
+    color: white;
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 32px;
+    border-left: 5px solid var(--gold);
+  }
+  .intro-box h2 { font-size: 18px; margin-bottom: 8px; color: var(--gold); }
+  .intro-box p { font-size: 14px; opacity: 0.9; }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--purple);
+    margin-bottom: 16px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--gold);
+  }
+
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+  .concept-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    border-top: 4px solid var(--navy);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .concept-card h3 { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+  .concept-card p { font-size: 13px; color: #555; }
+
+  /* Flujo de estados */
+  .flow {
+    display: flex; align-items: stretch; gap: 0;
+    margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .flow-step {
+    flex: 1; min-width: 130px; background: white; border-radius: 10px;
+    border-top: 4px solid var(--gold); padding: 16px; margin-right: 30px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: relative;
+  }
+  .flow-step:last-child { margin-right: 0; }
+  .flow-step:not(:last-child):after {
+    content: "→"; position: absolute; right: -22px; top: 50%;
+    transform: translateY(-50%); color: var(--purple); font-size: 20px; font-weight: 700;
+  }
+  .flow-step .n {
+    width: 26px; height: 26px; background: var(--navy); color: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+    font-weight: 700; margin-bottom: 8px;
+  }
+  .flow-step h4 { font-size: 13px; color: var(--navy); font-weight: 700; margin-bottom: 4px; }
+  .flow-step p { font-size: 12px; color: #666; }
+
+  /* Steps verticales */
+  .steps-card {
+    background: white; border-radius: 12px; padding: 12px 28px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07); margin-bottom: 16px;
+  }
+  ol.steps { list-style: none; counter-reset: s; }
+  ol.steps li {
+    counter-increment: s; position: relative; padding: 14px 0 14px 44px;
+    border-bottom: 1px solid #f0f0f0; font-size: 13.5px; color: #444;
+  }
+  ol.steps li:last-child { border-bottom: none; }
+  ol.steps li:before {
+    content: counter(s); position: absolute; left: 0; top: 13px;
+    width: 28px; height: 28px; border-radius: 50%; background: var(--soft);
+    color: var(--navy); font-weight: 700; font-size: 13px; text-align: center;
+    line-height: 28px; border: 2px solid var(--gold);
+  }
+  ol.steps li b { color: var(--navy); }
+
+  /* Métodos de cálculo (estilo algo-card) */
+  .algo-card {
+    background: white;
+    border-radius: 12px;
+    padding: 22px 26px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    border-left: 5px solid var(--navy);
+  }
+  .algo-card.c-bright { border-left-color: var(--bright); }
+  .algo-card.c-purple { border-left-color: var(--purple); }
+  .algo-card.c-gold { border-left-color: var(--gold); }
+  .algo-card.c-navy { border-left-color: var(--navy); }
+
+  .algo-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .algo-icon {
+    font-size: 26px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: var(--soft); flex-shrink: 0;
+  }
+  .algo-title h3 { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .algo-title .tag {
+    display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; padding: 2px 8px; border-radius: 20px; margin-top: 4px;
+    background: var(--soft); color: var(--purple); font-family: monospace;
+  }
+  .algo-body { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 13px; }
+  .algo-body .col h4 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 6px; }
+  .algo-body p { font-size: 13px; color: #444; }
+  .algo-body .formula {
+    grid-column: 1 / -1; background: var(--navy); color: var(--gold);
+    border-radius: 6px; padding: 10px 14px; font-family: 'Consolas', monospace; font-size: 13px;
+  }
+  .algo-body .formula b { color: white; }
+  .algo-body .use-case {
+    background: var(--soft); border-radius: 6px; padding: 10px 12px; font-size: 13px;
+    color: #333; grid-column: 1 / -1; border-left: 3px solid var(--bright);
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 36px; }
+  .list-card {
+    background: white; border-radius: 10px; padding: 20px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .list-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+  .list-card ul { padding-left: 0; list-style: none; }
+  .list-card ul li { font-size: 13px; color: #444; padding: 6px 0; border-bottom: 1px solid #f0f0f0; display: flex; gap: 8px; }
+  .list-card ul li:last-child { border-bottom: none; }
+  .si { color: var(--ok); font-weight: 700; }
+  .nope { color: var(--no); font-weight: 700; }
+
+  .info-strip {
+    background: var(--navy); color: white; border-radius: 12px; padding: 22px 28px;
+    margin-bottom: 36px; border-left: 5px solid var(--gold);
+  }
+  .info-strip h3 { color: var(--gold); font-size: 15px; margin-bottom: 8px; }
+  .info-strip p { font-size: 13px; opacity: 0.9; }
+  .info-strip code { background: rgba(231,182,112,0.18); padding: 2px 6px; border-radius: 4px; font-size: 12px; color: var(--gold); }
+
+  .tips-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 36px; }
+  .tip-card {
+    background: white; border-radius: 10px; padding: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-top: 3px solid var(--gold);
+  }
+  .tip-card .tip-num {
+    width: 28px; height: 28px; background: var(--navy); color: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; margin-bottom: 10px;
+  }
+  .tip-card h4 { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+  .tip-card p { font-size: 12px; color: #666; }
+
+  footer {
+    text-align: center; font-size: 11px; color: #999; padding: 20px;
+    border-top: 1px solid #e0e0e0; margin-top: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .concept-grid, .two-col, .tips-grid, .algo-body { grid-template-columns: 1fr; }
+    .flow { flex-direction: column; }
+    .flow-step { margin: 0 0 28px; }
+    .flow-step:not(:last-child):after { content: "↓"; right: 50%; top: auto; bottom: -23px; transform: none; }
+    header { flex-direction: column; gap: 14px; align-items: flex-start; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+/* === Brand Refresh SimpliRoute (capa de migración) === */
+:root{--navy:#1B1C28;--purple:#1B1C28;--gold:#FFFFFF;--bright:#1B1C28;--soft:#F2F2F2;--warm:#F2F2F2;--bg:#F2F2F2;--ok:#1B1C28;--no:rgba(27,28,40,.55);--dv:#1B1C28;--ln:rgba(27,28,40,.12);--mute:rgba(27,28,40,.68)}
+body{font-family:"Noto Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;background:#F2F2F2!important;color:#1B1C28!important;-webkit-font-smoothing:antialiased}
+header{background:#1B1C28!important;border-bottom:1px solid rgba(255,255,255,.16)!important;padding:18px 40px!important}
+header img{height:32px!important}
+header .subtitle{color:rgba(255,255,255,.75)!important;opacity:1!important;font-weight:400}
+header .badge{background:#FFFFFF!important;color:#1B1C28!important;font-weight:500!important;letter-spacing:.6px!important;border-radius:999px!important}
+header .home-btn{background:transparent!important;border:1px solid rgba(255,255,255,.6)!important;color:#FFFFFF!important;font-weight:500!important}
+header .home-btn:hover{background:#FFFFFF!important;color:#1B1C28!important}
+.container{max-width:920px!important}
+.intro-box{background:#1B1C28!important;border-left:0!important;border-radius:16px!important;padding:28px 32px!important}
+.intro-box h2{color:#FFFFFF!important;font-weight:700!important;font-size:20px!important}
+.intro-box p{opacity:.88!important}
+.intro-box[style*="background:white"]{background:#FFFFFF!important;border:1px solid rgba(27,28,40,.12)!important}
+.section-title{color:#1B1C28!important;border-bottom:1px solid rgba(27,28,40,.18)!important;font-weight:500!important;font-size:12px!important;letter-spacing:1.2px!important}
+.concept-card,.list-card,.tip-card,.algo-card,.steps-card,.flow-step,.card,.box{border:1px solid rgba(27,28,40,.12)!important;box-shadow:none!important;border-radius:14px!important}
+.concept-card,.tip-card,.flow-step{border-top:1px solid rgba(27,28,40,.12)!important}
+.algo-card,.algo-card.c-bright,.algo-card.c-purple,.algo-card.c-gold,.algo-card.c-navy{border-left:1px solid rgba(27,28,40,.12)!important}
+.algo-icon{display:none!important}
+.algo-title h3,.concept-card h3,.tip-card h4,.flow-step h4,.list-card h3{color:#1B1C28!important}
+.list-card h3[style]{color:#1B1C28!important}
+.algo-title .tag{background:#1B1C28!important;color:#FFFFFF!important;font-family:"Noto Sans",system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.6px!important}
+.algo-body .formula{background:#1B1C28!important;color:#FFFFFF!important;border-radius:10px!important}
+.algo-body .formula b{color:#FFFFFF!important}
+.algo-body .use-case{background:#F2F2F2!important;border-left:1px solid #1B1C28!important}
+.flow-step:not(:last-child):after{color:#1B1C28!important}
+.flow-step .n,.tip-card .tip-num{background:#1B1C28!important;color:#FFFFFF!important}
+ol.steps li:before{border:1px solid #1B1C28!important;background:#FFFFFF!important;color:#1B1C28!important}
+.info-strip{background:#1B1C28!important;border-left:0!important;border-radius:16px!important}
+.info-strip h3{color:#FFFFFF!important;font-weight:700!important}
+.info-strip code{background:rgba(255,255,255,.14)!important;color:#FFFFFF!important}
+.warning,.warn{background:#FFFFFF!important;border:1px solid #1B1C28!important;border-left:1px solid #1B1C28!important;color:#1B1C28!important;border-radius:12px!important}
+.si{color:#1B1C28!important}.nope{color:rgba(27,28,40,.5)!important}
+table th{background:#1B1C28!important;color:#FFFFFF!important}
+a{color:#1B1C28}
+footer{color:rgba(27,28,40,.6)!important;border-top:1px solid rgba(27,28,40,.12)!important}
+/* componentes extra: estados, alertas, preguntas, fichas */
+.pill{font-weight:500!important}
+.pill.ok{background:#1B1C28!important;color:#FFFFFF!important}
+.pill.warn{background:#FFFFFF!important;color:#1B1C28!important;border:1px solid #1B1C28!important}
+.pill.int{background:#F2F2F2!important;color:#1B1C28!important;border:1px dashed #1B1C28!important}
+.qa-card{border:1px solid rgba(27,28,40,.12)!important;border-left:1px solid rgba(27,28,40,.12)!important;box-shadow:none!important;border-radius:14px!important}
+.qa-card .q,.qa-card .a b{color:#1B1C28!important}
+.alert.warn,.alert.int{background:#FFFFFF!important;border:1px solid rgba(27,28,40,.3)!important;border-left:1px solid rgba(27,28,40,.3)!important;color:#1B1C28!important;border-radius:12px!important}
+.alert.int{border-style:dashed!important}
+.alert.warn .h,.alert.int .h{color:#1B1C28!important;font-weight:500!important}
+table.ficha{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important}
+table.ficha tr:nth-child(even) td{background:#F2F2F2!important}
+table.ficha td:first-child{color:#1B1C28!important}
+/* precios (transporte) */
+.pricing{background:#1B1C28!important;color:#FFFFFF!important;border-left:0!important;border-radius:16px!important}
+.pricing-main .price{color:#FFFFFF!important}
+.pricing-note{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.3)!important;color:#FFFFFF!important}
+.tag-disponible,.tag-nuevo{background:#1B1C28!important;color:#FFFFFF!important}
+.tag-nuevo{background:#FFFFFF!important;color:#1B1C28!important;border:1px solid #1B1C28!important}
+/* verificador de compatibilidades (monocromo) */
+.verdict{border:1px solid #1B1C28!important;border-left:1px solid #1B1C28!important;border-radius:12px!important}
+.v1{background:#1B1C28!important;color:#FFFFFF!important}
+.v2{background:#F2F2F2!important;color:#1B1C28!important;border-style:dashed!important}
+.v3{background:#FFFFFF!important;color:rgba(27,28,40,.7)!important;border-color:#D3D3D3!important}
+.v4{background:#FFFFFF!important;color:#1B1C28!important;border-width:2px!important}
+.t1,.t2,.t4{color:#1B1C28!important}.t3{color:rgba(27,28,40,.55)!important}.t4{text-decoration:line-through}
+.legend i{border:1px solid #1B1C28}
+.checker{border-top:1px solid rgba(27,28,40,.12)!important;border:1px solid rgba(27,28,40,.12)!important;box-shadow:none!important}
+.checker select{background:#F2F2F2!important;border-color:rgba(27,28,40,.2)!important;color:#1B1C28!important}
+.checker .desc{border-left:1px solid #1B1C28!important}
+table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important}
+</style>
+<style>/* === Guía Optimización vía API: componentes propios === */
+.lead{font-size:14px;line-height:1.6;margin:-8px 0 14px;color:#1B1C28}
+.note{font-size:12px;color:rgba(27,28,40,.68);margin:8px 0 30px;line-height:1.55}
+pre.code{background:#1B1C28;color:#FFFFFF;border-radius:16px;padding:20px 22px;font:12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;margin:0 0 6px;white-space:pre}
+pre.code .cm{color:rgba(255,255,255,.55)}
+.ftable{width:100%;border-collapse:collapse;background:#FFFFFF;border:1px solid #D3D3D3;border-radius:16px;overflow:hidden;font-size:13px;margin-bottom:8px}
+.ftable th{background:#1B1C28;color:#FFFFFF;text-align:left;font-weight:600;padding:12px 14px}
+.ftable td{padding:12px 14px;border-top:1px solid #D3D3D3;vertical-align:top;line-height:1.5}
+.ftable td:first-child{white-space:nowrap}
+.explorer{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+.explorer a{color:#FFFFFF;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:3px;cursor:pointer}
+.explorer a:hover,.explorer a.on{background:#FFFFFF;color:#1B1C28;text-decoration:none;border-radius:4px}
+.explain{background:#FFFFFF;border:1px solid #D3D3D3;border-radius:16px;padding:20px;position:sticky;top:70px}
+.explain .ex-k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(27,28,40,.6)}
+.explain h4{font-size:17px;margin:6px 0 10px;font-family:ui-monospace,Menlo,monospace}
+.explain p{font-size:13.5px;line-height:1.6;margin:0 0 10px}
+.explain .ex-sell{border-top:1px solid #D3D3D3;padding-top:10px;font-style:italic}
+.explain .ex-sell:empty{display:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat{background:#1B1C28;color:#FFFFFF;border-radius:16px;padding:18px}
+.stat b{display:block;font-size:24px;font-weight:700;margin-bottom:4px}
+.stat span{font-size:12px;opacity:.8;line-height:1.4}
+@media(max-width:760px){.explorer{grid-template-columns:1fr}.explain{position:static}.stats{grid-template-columns:1fr 1fr}.ftable td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="left">
+    <img src="data:image/png;base64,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" alt="SimpliRoute">
+    <div class="subtitle">Guía Interna de Ventas — Uso confidencial</div>
+  </div>
+  <div class="hgroup">
+    <a class="home-btn" href="index.html">← Inicio</a>
+    <div class="badge">Optimización vía API</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="intro-box">
+    <h2>¿Para qué sirve esta guía?</h2>
+    <p>Lleva al vendedor de "nunca he visto una API" a entender y explicar cómo un cliente optimiza sus rutas con SimpliRoute desde su propio sistema. Explica qué es un JSON y un curl, qué son un request, un response y un endpoint, qué campos lleva una optimización y cómo se lee el resultado. Usa como ejemplo real un archivo de 785 visitas de la Zona 1 (Cuautitlán, Tultitlán y Coacalco, Estado de México).</p>
+    <a href="https://documentation.simpliroute.com/#optimization" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:12px;margin-top:16px;background:#FFFFFF;color:#1B1C28;text-decoration:none;font-weight:500;font-size:14px;height:44px;padding:0 4px 0 20px;border-radius:999px">API Reference: Optimization<span style="width:36px;height:36px;border-radius:50%;background:#1B1C28;color:#FFFFFF;display:grid;place-items:center">→</span></a>
+  </div>
+
+  <!-- QUÉ ES -->
+  <div class="section-title">Qué significa optimizar vía API</div>
+  <div class="intro-box" style="background:white;color:#1a1a2e;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+    <p style="font-size:14px;opacity:1;"><strong>En una frase:</strong> el sistema del cliente (su ERP, WMS o TMS) le <strong>envía a SimpliRoute sus visitas y vehículos</strong> en un mensaje de texto estructurado, y SimpliRoute le <strong>devuelve las rutas optimizadas</strong>: qué vehículo atiende cada visita, en qué orden y a qué hora llega. Todo sin que una persona abra la plataforma ni suba un Excel.</p>
+  </div>
+  <div class="two-col">
+    <div class="list-card">
+      <h3>Optimizar en la plataforma</h3>
+      <ul>
+        <li><span class="si">✓</span> <span>Un planificador sube un Excel o importa visitas</span></li>
+        <li><span class="si">✓</span> <span>Elige vehículos y optimizador en pantalla</span></li>
+        <li><span class="si">✓</span> <span>Revisa y ajusta las rutas a mano antes de despachar</span></li>
+        <li><span class="si">✓</span> <span>Ideal para operaciones que quieren control visual</span></li>
+      </ul>
+    </div>
+    <div class="list-card">
+      <h3>Optimizar vía API</h3>
+      <ul>
+        <li><span class="si">✓</span> <span>El sistema del cliente envía los datos automáticamente</span></li>
+        <li><span class="si">✓</span> <span>Recibe las rutas en segundos y las usa donde quiera</span></li>
+        <li><span class="si">✓</span> <span>Se puede repetir muchas veces al día (por oleada o turno)</span></li>
+        <li><span class="si">✓</span> <span>Ideal para operaciones grandes o con su propio software</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CONCEPTOS -->
+  <div class="section-title">Conceptos básicos</div>
+  <div class="concept-grid">
+    <div class="concept-card">
+      <h3>API</h3>
+      <p>Una "ventanilla" por la que dos sistemas se hablan sin intervención humana. El cliente no entra a SimpliRoute: su sistema le hace pedidos a la API y recibe respuestas.</p>
+    </div>
+    <div class="concept-card">
+      <h3>JSON</h3>
+      <p>El formato de texto en que viajan los datos. Son pares <code>"campo": valor</code> entre llaves <code>{ }</code>; las listas van entre corchetes <code>[ ]</code>. Es como una fila de Excel escrita en texto.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Endpoint</h3>
+      <p>La dirección exacta (una URL) a la que se envía el pedido. Cada endpoint hace una sola cosa: uno optimiza, otro consulta un resultado, otro crea un plan.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Request</h3>
+      <p>El pedido que el cliente envía: a qué endpoint, con qué método (<code>POST</code> para enviar datos, <code>GET</code> para consultar), con qué credencial y con qué JSON.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Response</h3>
+      <p>Lo que SimpliRoute contesta: un código de estado (<code>200</code> = todo bien, <code>400</code> = datos mal enviados, <code>401</code> = credencial inválida) y un JSON con las rutas.</p>
+    </div>
+    <div class="concept-card">
+      <h3>curl</h3>
+      <p>Un comando de terminal para enviar un request a mano, sin programar. Los técnicos lo usan para probar un endpoint; en la documentación verás los ejemplos escritos con curl.</p>
+    </div>
+  </div>
+
+  <div class="info-strip" style="margin-bottom:36px;">
+    <h3>Analogía para explicárselo al cliente</h3>
+    <p>Es como pedir comida por teléfono: el <strong>endpoint</strong> es el número del restaurante, el <strong>request</strong> es tu pedido (dicho en un formato que la cocina entiende, el <strong>JSON</strong>), el <strong>token</strong> es tu número de cliente y el <strong>response</strong> es la comida que llega con su ticket.</p>
+  </div>
+
+  <!-- JSON Y CURL -->
+  <div class="section-title">Cómo se ve un JSON</div>
+  <p class="lead">Esta es la primera visita del archivo de la Zona 1, tal como viene. Cada visita es un bloque entre llaves; el archivo completo es una lista de 785 bloques como este.</p>
+<pre class="code">{
+  "ident": "MTY01WW7085434",           <span class="cm">// código único de la visita</span>
+  "address": "AUTOPISTA MÉXICO-QUERÉTARO KM 41.5 ... CUAUTITLAN IZCALLI",
+  "lat": 19.695729,                    <span class="cm">// latitud</span>
+  "lon": -99.213131,                   <span class="cm">// longitud</span>
+  "load": 0.001,                       <span class="cm">// carga 1 (ej. kg)</span>
+  "load_2": 0.001,                     <span class="cm">// carga 2 (ej. m³)</span>
+  "duration": 2,                       <span class="cm">// minutos de atención</span>
+  "window_start": "09:00:00",          <span class="cm">// ventana horaria: desde</span>
+  "window_end": "15:30:00",            <span class="cm">// ventana horaria: hasta</span>
+  "priority_level": 3,                 <span class="cm">// 3 alta · 4 media · 5 baja</span>
+  "skills_required": [91900]           <span class="cm">// habilidad que debe tener el vehículo</span>
+}</pre>
+  <p class="note">Los comentarios en gris (<code>// ...</code>) son explicaciones de esta guía: un JSON real no lleva comentarios.</p>
+
+  <div class="section-title">Cómo se ve un curl</div>
+  <p class="lead">El mismo pedido escrito como comando. Cada línea es una parte del request:</p>
+<pre class="code">curl -X POST "https://optimizer.simpliroute.com/vrp/optimize/sync" \     <span class="cm"># método + endpoint</span>
+  -H "Authorization: Token TU_TOKEN" \                                    <span class="cm"># credencial</span>
+  -H "Content-Type: application/json" \                                   <span class="cm"># "te envío un JSON"</span>
+  -d @request_zona_1.json                                                 <span class="cm"># el cuerpo: vehículos + visitas</span></pre>
+  <p class="note">La documentación pública muestra el endpoint como <code>optimizer.simpliroute.com/vrp/optimize/sync</code>. Antes de compartir una URL con un cliente, confirma con el equipo técnico la dirección y la credencial vigentes para su cuenta. El token nunca se pega en un chat ni en un correo.</p>
+
+  <!-- FLUJO -->
+  <div class="section-title">Cómo funciona, paso a paso</div>
+  <div class="flow">
+    <div class="flow-step"><div class="n">1</div><h4>Armar el request</h4><p>Vehículos + visitas + opciones en un JSON.</p></div>
+    <div class="flow-step"><div class="n">2</div><h4>Enviarlo</h4><p><code>POST</code> al endpoint de optimización con el token.</p></div>
+    <div class="flow-step"><div class="n">3</div><h4>Optimizar</h4><p>El algoritmo asigna, ordena y calcula horas.</p></div>
+    <div class="flow-step"><div class="n">4</div><h4>Leer el response</h4><p>Rutas por vehículo y visitas que quedaron fuera.</p></div>
+    <div class="flow-step"><div class="n">5</div><h4>Usar las rutas</h4><p>En su sistema o creando un plan en SimpliRoute.</p></div>
+  </div>
+  <div class="steps-card">
+    <ol class="steps">
+      <li><b>El sistema del cliente arma el request.</b> Junta las visitas del día (como el archivo de la Zona 1), la lista de vehículos disponibles y las opciones de optimización en un solo JSON.</li>
+      <li><b>Lo envía al endpoint con su token.</b> Un <code>POST</code> con el header <code>Authorization: Token ...</code>.</li>
+      <li><b>SimpliRoute resuelve el problema de ruteo.</b> Respeta capacidades, ventanas horarias, habilidades, turnos y prioridades, y minimiza distancia y tiempo.</li>
+      <li><b>Responde con las rutas.</b> Para cada vehículo: sus visitas en orden, con hora de llegada y salida. Aparte, la lista de visitas que no se pudieron asignar.</li>
+      <li><b>El cliente usa el resultado.</b> Lo muestra en su propio sistema o crea el plan en SimpliRoute para que los conductores lo ejecuten desde la App (ver la guía Ejecución de planes vía API).</li>
+    </ol>
+  </div>
+
+  <!-- ENDPOINTS -->
+  <div class="section-title">Endpoints que se usan para optimizar</div>
+  <table class="ftable">
+    <thead><tr><th>Método y endpoint</th><th>Para qué sirve</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody>
+      <tr><td><code>POST /vrp/optimize/sync</code></td><td>Optimización síncrona: envías el problema y en la misma respuesta recibes las rutas.</td><td>El caso estándar. Problemas medianos donde el sistema puede esperar la respuesta.</td></tr>
+      <tr><td><code>POST /vrp/optimize/async</code></td><td>Optimización asíncrona: devuelve de inmediato un <code>id</code> y el cálculo sigue en segundo plano.</td><td>Problemas grandes (miles de visitas) donde no conviene dejar la conexión abierta.</td></tr>
+      <tr><td><code>GET /optimization/status/{id}</code></td><td>Consulta en qué estado va una optimización asíncrona: <code>IN_PROGRESS</code>, <code>COMPLETED</code> o <code>FAILED</code>.</td><td>Mientras espera el resultado de un <code>async</code>.</td></tr>
+      <tr><td><code>GET /optimization/{id}</code></td><td>Descarga el resultado de una optimización asíncrona terminada.</td><td>Cuando el estado es <code>COMPLETED</code>. El resultado se guarda 24 horas.</td></tr>
+      <tr><td><code>POST /pd/optimize/sync</code></td><td>Optimización de recogida y entrega (pick-up and delivery): cada pedido tiene un origen y un destino.</td><td>Operaciones de última milla con retiro en un punto y entrega en otro.</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Las rutas <code>/vrp/...</code> y <code>/pd/...</code> son de la documentación pública de la API. El flujo asíncrono (<code>async</code>, <code>status</code> y descarga del resultado) está documentado por Producto en Notion. Para ruteo incremental (agregar visitas a rutas que ya existen) se usa el mismo endpoint de optimización con <code>"incremental_routing": true</code>.</p>
+
+  <!-- CAMPOS -->
+  <div class="section-title">Los campos del request de optimización</div>
+  <p class="lead">El request tiene tres bloques: <strong>vehicles</strong> (con qué flota), <strong>nodes</strong> (qué visitas) y las <strong>opciones</strong> (cómo optimizar). Haz clic en un campo del ejemplo para ver qué significa.</p>
+
+  <div class="explorer">
+<pre class="code json" id="jsonx">{
+  "<a data-f="vehicles">vehicles</a>": [
+    {
+      "<a data-f="v_ident">ident</a>": "CAM-01",
+      "<a data-f="location_start">location_start</a>": { "ident": "CEDIS", "lat": 19.64, "lon": -99.12 },
+      "<a data-f="location_end">location_end</a>":   { "ident": "CEDIS", "lat": 19.64, "lon": -99.12 },
+      "<a data-f="capacity">capacity</a>": 3000,
+      "<a data-f="capacity">capacity_2</a>": 15,
+      "<a data-f="shift">shift_start</a>": "08:00",
+      "<a data-f="shift">shift_end</a>": "17:00",
+      "<a data-f="skills">skills</a>": [91198, 91900]
+    }
+  ],
+  "<a data-f="nodes">nodes</a>": [
+    {
+      "<a data-f="n_ident">ident</a>": "MTY01WW7085434",
+      "<a data-f="address">address</a>": "AUTOPISTA MÉXICO-QUERÉTARO KM 41.5 ...",
+      "<a data-f="latlon">lat</a>": 19.695729,
+      "<a data-f="latlon">lon</a>": -99.213131,
+      "<a data-f="load">load</a>": 0.001,
+      "<a data-f="load">load_2</a>": 0.001,
+      "<a data-f="duration">duration</a>": 2,
+      "<a data-f="window">window_start</a>": "09:00",
+      "<a data-f="window">window_end</a>": "15:30",
+      "<a data-f="priority">priority_level</a>": 3,
+      "<a data-f="skills_required">skills_required</a>": [91900]
+    }
+  ],
+  "<a data-f="country">country</a>": "MX",
+  "<a data-f="fmv">fmv</a>": 2.0,
+  "<a data-f="balance">balance</a>": false,
+  "<a data-f="all_vehicles">all_vehicles</a>": false,
+  "<a data-f="single_tour">single_tour</a>": true
+}</pre>
+    <div class="explain" id="explain">
+      <div class="ex-k">Campo</div>
+      <h4 id="ex-t">Haz clic en un campo</h4>
+      <p id="ex-d">Cada palabra subrayada del JSON es un campo. Aquí verás qué significa, si es obligatorio y cómo explicarlo en lenguaje de negocio.</p>
+      <p class="ex-sell" id="ex-s"></p>
+    </div>
+  </div>
+  <p class="note">El vehículo <code>CAM-01</code>, su CEDIS y sus capacidades son valores de ejemplo para completar el request: el archivo de la Zona 1 trae solo las visitas.</p>
+
+  <div class="two-col" style="margin-top:20px">
+    <div class="list-card">
+      <h3>Vehículo (vehicles)</h3>
+      <ul>
+        <li><span class="si">✓</span> <span><code>ident</code> y <code>location_start</code>: obligatorios</span></li>
+        <li><span class="si">✓</span> <span><code>location_end</code>: dónde termina (si se omite, no vuelve)</span></li>
+        <li><span class="si">✓</span> <span><code>capacity</code>, <code>capacity_2</code>, <code>capacity_3</code>: hasta 3 capacidades</span></li>
+        <li><span class="si">✓</span> <span><code>shift_start</code> / <code>shift_end</code>: turno "HH:mm"</span></li>
+        <li><span class="si">✓</span> <span><code>skills</code>: habilidades del vehículo</span></li>
+        <li><span class="si">✓</span> <span><code>max_visit</code>, <code>max_tour_duration</code>, <code>refill</code>, <code>zones</code></span></li>
+      </ul>
+    </div>
+    <div class="list-card">
+      <h3>Visita (nodes)</h3>
+      <ul>
+        <li><span class="si">✓</span> <span><code>ident</code>, <code>lat</code>, <code>lon</code>: obligatorios</span></li>
+        <li><span class="si">✓</span> <span><code>load</code>, <code>load_2</code>, <code>load_3</code>: carga de la visita</span></li>
+        <li><span class="si">✓</span> <span><code>window_start</code> / <code>window_end</code> (y una 2ª ventana)</span></li>
+        <li><span class="si">✓</span> <span><code>duration</code>: minutos en el punto</span></li>
+        <li><span class="si">✓</span> <span><code>priority_level</code>: 1 primera del día · 2 última · 3 alta · 4 media · 5 baja</span></li>
+        <li><span class="si">✓</span> <span><code>skills_required</code> / <code>skills_optional</code>, <code>zones</code></span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- OPCIONES -->
+  <div class="section-title">Opciones de optimización más usadas</div>
+
+  <div class="algo-card c-bright">
+    <div class="algo-header"><div class="algo-icon"></div><div class="algo-title"><h3>Tráfico</h3><span class="tag">fmv</span></div></div>
+    <div class="algo-body">
+      <div class="col"><h4>¿Qué hace?</h4><p>Ajusta los tiempos de viaje según la congestión: 1.0 baja, 1.5 media, 2.0 alta y 3.0 intensa.</p></div>
+      <div class="col"><h4>Cuándo usarlo</h4><p>Ciudades con tráfico pesado, como el Valle de México. Hace que las horas de llegada sean creíbles.</p></div>
+      <div class="formula">Por defecto: 2.0</div>
+    </div>
+  </div>
+
+  <div class="algo-card c-purple">
+    <div class="algo-header"><div class="algo-icon"></div><div class="algo-title"><h3>Usar toda la flota o minimizar vehículos</h3><span class="tag">all_vehicles</span></div></div>
+    <div class="algo-body">
+      <div class="col"><h4>¿Qué hace?</h4><p>En <code>false</code>, el algoritmo intenta usar la menor cantidad de vehículos. En <code>true</code>, reparte el trabajo entre todos los vehículos enviados.</p></div>
+      <div class="col"><h4>Cuándo usarlo</h4><p><code>false</code> si el cliente paga por vehículo usado; <code>true</code> si la flota es propia y ya está pagada.</p></div>
+      <div class="formula">Por defecto: false</div>
+    </div>
+  </div>
+
+  <div class="algo-card c-gold">
+    <div class="algo-header"><div class="algo-icon"></div><div class="algo-title"><h3>Balancear rutas</h3><span class="tag">balance</span></div></div>
+    <div class="algo-body">
+      <div class="col"><h4>¿Qué hace?</h4><p>Busca que todos los vehículos tengan cargas de trabajo parecidas en tiempo y número de paradas.</p></div>
+      <div class="col"><h4>Cuándo usarlo</h4><p>Cuando los conductores se quejan de que unos trabajan mucho más que otros.</p></div>
+      <div class="formula">Por defecto: false</div>
+    </div>
+  </div>
+
+  <div class="algo-card c-navy">
+    <div class="algo-header"><div class="algo-icon"></div><div class="algo-title"><h3>Otras opciones</h3><span class="tag">country · single_tour · join_v2 · enable_soft_window</span></div></div>
+    <div class="algo-body">
+      <div class="col"><h4>¿Qué hacen?</h4><p><code>country</code> es obligatorio (código ISO del país). <code>single_tour</code> da una sola ruta por vehículo. <code>join_v2</code> junta visitas de la misma dirección. <code>enable_soft_window</code> permite llegar fuera de la ventana minimizando el atraso.</p></div>
+      <div class="col"><h4>Dónde ver todas</h4><p>La tabla completa de opciones está en la API Reference: <code>beauty</code>, <code>autoZone</code>, <code>radial_routing</code>, <code>vehicle_capacities_increment</code>, entre otras.</p></div>
+    </div>
+  </div>
+
+  <!-- RESPONSE -->
+  <div class="section-title">Cómo leer el response</div>
+<pre class="code">{
+  "num_vehicles_used": 12,                     <span class="cm">// cuántos vehículos salieron</span>
+  "vehicles": [
+    { "ident": "CAM-01",
+      "tours": [                               <span class="cm">// la(s) ruta(s) de ese vehículo</span>
+        { "nodes": [
+            { "ident": "CEDIS",          "arrival": "08:00:00", "departure": "08:00:00", "order": 0 },
+            { "ident": "MTY01WW7085434", "arrival": "08:47:12", "departure": "08:49:12", "order": 1 },
+            ...
+        ] }
+      ] }
+  ],
+  "filteredClientsNodes":   [ ... ],           <span class="cm">// descartadas antes de optimizar (imposibles)</span>
+  "unattendedClientsNodes": [ ... ]            <span class="cm">// no cupieron en ninguna ruta</span>
+}</pre>
+  <div class="concept-grid">
+    <div class="concept-card"><h3>vehicles → tours → nodes</h3><p>Para cada vehículo, sus rutas, y en cada ruta, las visitas en el orden en que se atienden (<code>order</code>), con hora de llegada (<code>arrival</code>) y salida (<code>departure</code>).</p></div>
+    <div class="concept-card"><h3>filteredClientsNodes</h3><p>Visitas que el algoritmo descartó de entrada porque ningún vehículo puede atenderlas: por ejemplo, una carga mayor que cualquier capacidad o una habilidad que nadie tiene.</p></div>
+    <div class="concept-card"><h3>unattendedClientsNodes</h3><p>Visitas posibles que no cupieron: faltó capacidad, tiempo de turno o vehículos. Es la señal de que hace falta más flota u otro turno.</p></div>
+  </div>
+
+  <!-- CASO ZONA 1 -->
+  <div class="section-title">El caso real: Zona 1, oleada 1</div>
+  <div class="stats">
+    <div class="stat"><b>785</b><span>visitas en el archivo</span></div>
+    <div class="stat"><b>4</b><span>habilidades distintas (91198, 91199, 91200, 91900)</span></div>
+    <div class="stat"><b>09:00–15:30</b><span>misma ventana para todas</span></div>
+    <div class="stat"><b>2 min</b><span>de atención por visita</span></div>
+  </div>
+  <div class="two-col">
+    <div class="list-card">
+      <h3>Qué nos dice el archivo</h3>
+      <ul>
+        <li><span class="si">✓</span> <span>Trae solo <code>nodes</code>: falta agregar los <code>vehicles</code>, su CEDIS y <code>country</code></span></li>
+        <li><span class="si">✓</span> <span>Usa dos cargas: <code>load</code> (suma 17,526) y <code>load_2</code> (suma 83.5)</span></li>
+        <li><span class="si">✓</span> <span>Prioridades 3, 4 y 5: no hay visitas "primera" ni "última" del día</span></li>
+        <li><span class="si">✓</span> <span>Las habilidades definen qué tipo de vehículo puede atender cada visita (253 con 91199, 235 con 91198, 227 con 91900 y 70 con 91200)</span></li>
+      </ul>
+    </div>
+    <div class="list-card">
+      <h3>Qué revisar antes de optimizar</h3>
+      <ul>
+        <li><span class="nope">✗</span> <span>2 visitas (<code>MEX04WE1064981</code> y <code>...984</code>) tienen coordenadas en Campeche, a más de 900 km</span></li>
+        <li><span class="nope">✗</span> <span>2 visitas más caen en Toluca y en la CDMX, fuera de la zona</span></li>
+        <li><span class="nope">✗</span> <span>Hay direcciones con texto basura (por ejemplo, un municipio escrito como código de sistema)</span></li>
+        <li><span class="nope">✗</span> <span>Visitas de 500 y 750 de carga: confirmar que algún vehículo tenga esa capacidad o quedarán filtradas</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="info-strip" style="margin-bottom:36px;">
+    <h3>Regla clave para mencionar</h3>
+    <p>La API optimiza con los datos que recibe: <strong>una coordenada mal geocodificada se convierte en una ruta absurda</strong>. Antes de una prueba vía API, revisa las coordenadas (la guía de Georreferenciación y el Instance Analyzer ayudan) y confirma que cada habilidad tenga al menos un vehículo que la cubra.</p>
+  </div>
+
+  <!-- TIPS -->
+  <div class="section-title">Tips de venta</div>
+  <div class="tips-grid">
+    <div class="tip-card"><div class="tip-num">1</div><h4>Detecta la necesidad</h4><p>"¿Sus pedidos ya viven en un ERP o WMS?" Si la respuesta es sí y planifican varias veces al día, la API es la conversación.</p></div>
+    <div class="tip-card"><div class="tip-num">2</div><h4>Habla de resultados, no de código</h4><p>"Su sistema manda los pedidos y en segundos recibe las rutas, sin que nadie arme un Excel."</p></div>
+    <div class="tip-card"><div class="tip-num">3</div><h4>Pide una muestra real</h4><p>Un archivo como el de la Zona 1 permite probar con su operación verdadera y detectar problemas de datos antes de la implementación.</p></div>
+    <div class="tip-card"><div class="tip-num">4</div><h4>Muestra la documentación</h4><p>Abre la API Reference en la llamada: al equipo técnico del cliente le da confianza ver que todo está documentado.</p></div>
+    <div class="tip-card"><div class="tip-num">5</div><h4>Plataforma y API no compiten</h4><p>Pueden optimizar vía API y revisar o ajustar las rutas en la plataforma. Es la misma optimización con dos puertas de entrada.</p></div>
+    <div class="tip-card"><div class="tip-num">6</div><h4>Involucra a tu SE a tiempo</h4><p>Ante preguntas de volumen, tiempos de respuesta o credenciales, suma al Sales Engineer. No prometas URLs ni límites sin validarlos.</p></div>
+  </div>
+
+</div>
+
+<footer>
+  SimpliRoute · Guía interna — Optimización de rutas vía API · Uso confidencial · Basada en la API Reference de SimpliRoute y documentación de Producto en Notion
+</footer>
+<script>
+const F={
+vehicles:["vehicles","Lista de vehículos disponibles para el día. Cada bloque es un camión, camioneta o moto con su punto de partida, capacidad, turno y habilidades.","\"Aquí va su flota: lo que tienen para salir hoy.\""],
+v_ident:["ident (vehículo)","Obligatorio. Identificador único del vehículo, por ejemplo la placa o un código interno. Así se reconoce cada ruta en la respuesta.",""],
+location_start:["location_start","Obligatorio. Desde dónde sale el vehículo: un objeto con ident, lat y lon (normalmente el CEDIS o almacén).","\"Su CEDIS de Tultitlán sería el punto de partida.\""],
+location_end:["location_end","Opcional. Dónde termina la ruta. Si es igual al inicio, el vehículo vuelve al CEDIS; si se omite, la ruta termina en la última visita.",""],
+capacity:["capacity / capacity_2 / capacity_3","Hasta tres capacidades por vehículo, por ejemplo kilos, metros cúbicos y número de bultos. Se comparan con load, load_2 y load_3 de las visitas.","\"Ningún camión sale con más peso ni volumen del que soporta.\""],
+shift:["shift_start / shift_end","Turno del vehículo en formato HH:mm. El algoritmo no programa trabajo fuera de este horario.",""],
+skills:["skills","Habilidades del vehículo: refrigerado, grúa, permiso de zona, tipo de unidad. Un vehículo solo atiende visitas cuyas habilidades requeridas tenga.","\"La visita que pide refrigerado solo la toma un camión refrigerado.\""],
+nodes:["nodes","Lista de visitas a atender. En el caso de la Zona 1 son 785 bloques como este, uno por pedido.",""],
+n_ident:["ident (visita)","Obligatorio. Código único de la visita, normalmente el número de pedido o guía del sistema del cliente. Con él cruzan el resultado con su ERP.",""],
+address:["address","Opcional. Dirección en texto. El algoritmo usa lat y lon; la dirección sirve para leer el resultado.",""],
+latlon:["lat / lon","Obligatorios. Coordenadas de la visita. Si están mal (por ejemplo, en otro estado), la ruta saldrá mal: es lo primero que se revisa.","\"Con buenas coordenadas, la ruta es buena desde el primer día.\""],
+load:["load / load_2 / load_3","Carga de la visita en las mismas unidades que las capacidades del vehículo. En la Zona 1 se usan dos: load y load_2.",""],
+duration:["duration","Minutos que el conductor pasa en el punto (descarga, firma, cobro). En la Zona 1 son 2 minutos por visita.",""],
+window:["window_start / window_end","Ventana horaria en que el cliente puede recibir (HH:mm). Se puede enviar una segunda ventana con window_start_2 / window_end_2.","\"Llegamos cuando su cliente puede recibir, no cuando le toca al conductor.\""],
+priority:["priority_level","Prioridad de la visita: 1 = primera del día, 2 = última de su ruta, 3 = alta, 4 = media, 5 = baja. Si no hay capacidad para todo, se sacrifican primero las de menor prioridad.",""],
+skills_required:["skills_required","Habilidades que debe tener el vehículo para atender esta visita (IDs). También existe skills_optional para preferencias que no son obligatorias.",""],
+country:["country","Obligatorio. Código ISO del país (MX, CO, CL...). Ayuda a calcular bien distancias y tiempos.",""],
+fmv:["fmv","Factor de tráfico: 1.0 bajo, 1.5 medio, 2.0 alto, 3.0 intenso. Por defecto 2.0.","\"Las horas de llegada consideran el tráfico real del Valle de México.\""],
+balance:["balance","Si es true, busca rutas parecidas en tiempo y número de paradas entre vehículos. Por defecto false.",""],
+all_vehicles:["all_vehicles","Si es false, el algoritmo usa la menor cantidad de vehículos posible. Si es true, reparte entre todos los enviados. Por defecto false.","\"Le mostramos cuántos camiones realmente necesita para la oleada.\""],
+single_tour:["single_tour","Si es true, cada vehículo hace una sola ruta en el día (no vuelve a cargar al CEDIS para una segunda vuelta).",""]
+};
+document.querySelectorAll('#jsonx a[data-f]').forEach(a=>a.addEventListener('click',()=>{
+ document.querySelectorAll('#jsonx a.on').forEach(x=>x.classList.remove('on'));
+ document.querySelectorAll('#jsonx a[data-f="'+a.dataset.f+'"]').forEach(x=>x.classList.add('on'));
+ const f=F[a.dataset.f];document.getElementById('ex-t').textContent=f[0];document.getElementById('ex-d').textContent=f[1];document.getElementById('ex-s').textContent=f[2];
+}));
+</script>
+</body>
+</html>
