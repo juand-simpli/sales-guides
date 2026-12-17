@@ -240,6 +240,10 @@
   table.mx td.c { text-align:center; font-weight:700; white-space:nowrap; }
   .t1 { color:var(--ok); } .t2 { color:#b7791f; } .t3 { color:#6b7280; } .t4 { color:var(--no); }
   @media (max-width:600px){ .checker .row { grid-template-columns:1fr; } .checker .plus { text-align:center; } table.mx { font-size:12px; } }
+  .checker .descs { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .checker .desc { background:var(--soft); border-radius:8px; padding:10px 12px; font-size:12.5px; color:#444; border-left:3px solid var(--bright); }
+  .checker .desc b { color:var(--navy); display:block; font-size:12px; text-transform:uppercase; letter-spacing:.5px; margin-bottom:2px; }
+  @media (max-width:600px){ .checker .descs { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -376,6 +380,7 @@
       <div class="plus">+</div>
       <select id="fb"></select>
     </div>
+    <div class="descs"><div class="desc" id="da"></div><div class="desc" id="db"></div></div>
     <div id="verdict" class="verdict v1"></div>
   </div>
   <p style="font-size:12px;color:#888;margin-bottom:36px;">Fuente: tabla interna de compatibilidades del equipo de Algoritmo (problema–feature y feature–feature). Si una combinación aparece como "Falta determinar" o el caso es crítico para cerrar el deal, valida con Preventa / Algoritmo antes de comprometerte.</p>
@@ -436,11 +441,36 @@
   };
   var TXT = {1:['Compatible','Se pueden activar juntos sin problema.'],2:['Compatible, con resultados regulares','Funciona, pero el resultado puede no ser el esperado. Muéstralo con cuidado en la simulación.'],3:['Falta determinar','Algoritmo aún no lo ha validado. Consulta con Preventa antes de comprometerte.'],4:['Incompatible','No se pueden usar juntos. Ayuda al cliente a priorizar uno de los dos.']};
   var a=document.getElementById('fa'), b=document.getElementById('fb'), v=document.getElementById('verdict');
+  var DESC = {
+    'Simplify':'Agrupa las visitas por zona y entrega rutas más zonificadas: cada conductor trabaja un sector compacto.',
+    'Una ruta por vehículo':'Cada vehículo hace como máximo una ruta en el plan (una sola salida del CD).',
+    'Minimizar vehículos':'Usa la menor cantidad de vehículos posible para atender las visitas cargadas.',
+    'Todos los vehículos':'Usa todos los vehículos seleccionados y les asigna una cantidad equilibrada de visitas.',
+    'Balancear cantidad de visitas':'Reparte una cantidad similar de visitas entre las rutas.',
+    'Balancear duración de tours':'Busca que las rutas duren un tiempo similar entre sí.',
+    'Ventanas horarias':'Respeta el horario en que cada cliente puede recibir la visita.',
+    'Ventanas horarias suaves':'Permite romper algunas ventanas horarias para incluir más visitas en una ruta.',
+    'Zonas':'Cada vehículo atiende solo las visitas dentro de las zonas (polígonos) que tiene asignadas.',
+    'Skills':'Solo un vehículo con la habilidad requerida (ej. frío, pluma) puede atender esa visita.',
+    'Prioridades de visitas':'Las visitas con mayor prioridad se aseguran primero en el plan.',
+    'Tour con final abierto':'La ruta termina en la última parada, no necesariamente vuelve al centro de distribución.',
+    'Tour con inicio abierto':'La ruta comienza en la primera parada, no necesariamente en el centro de distribución.',
+    'Hora de descanso':'Reserva un tiempo de descanso dentro de la ruta en el que no se agenda ninguna visita.',
+    'Mínimo de carga':'Exige una carga mínima para que una ruta salga; las rutas que no la cumplen se eliminan.',
+    'Costo por vehículo':'Considera el costo de cada vehículo para preferir los más convenientes.',
+    'Unir visitas por distancia':'Las visitas dentro de un radio definido se asignan de forma consecutiva en la misma ruta.',
+    'Ruteo Incremental':'Agrega visitas nuevas a rutas ya creadas, sin rehacer todo el plan.',
+    'Máximo de km por ruta':'Limita la cantidad de kilómetros que puede recorrer cada ruta.',
+    'Máximo de visitas':'Pone un tope de visitas por ruta.',
+    'Jornada laboral':'Respeta la hora de inicio y fin de turno de cada vehículo/conductor.'
+  };
   function name(f){ return LBL[f]||f; }
   D.f.forEach(function(f,i){ a.add(new Option(name(f),f)); b.add(new Option(name(f),f)); });
   a.value='Simplify'; b.value='Minimizar vehículos';
   function upd(){
     var x=a.value, y=b.value;
+    document.getElementById('da').innerHTML='<b>'+name(x)+'</b>'+(DESC[x]||'');
+    document.getElementById('db').innerHTML='<b>'+name(y)+'</b>'+(DESC[y]||'');
     if(x===y){ v.className='verdict v3'; v.innerHTML='<b>Elige dos opciones distintas</b>'; return; }
     var k=D.p[x+'|'+y]?x+'|'+y:y+'|'+x, r=D.p[k]||[1,''], t=TXT[r[0]];
     var c=NOTE[k]||r[1]||'';
