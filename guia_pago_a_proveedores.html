@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Guía Rápida – Pago a Proveedores | SimpliRoute</title>
+<title>Guía Rápida – Módulo de Liquidaciones | SimpliRoute</title>
 <style>
   :root {
     --navy: #010D47;
@@ -300,7 +300,7 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
   </div>
   <div class="hgroup">
     <a class="home-btn" href="index.html">← Inicio</a>
-    <div class="badge"> Pago a Proveedores</div>
+    <div class="badge">Módulo de Liquidaciones</div>
   </div>
 </header>
 
@@ -308,13 +308,14 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
 
   <div class="intro-box">
     <h2>¿Para qué sirve esta guía?</h2>
-    <p>Permite al vendedor entender qué resuelve el módulo de Pago a Proveedores, explicar con claridad sus funcionalidades, cómo se calculan las tarifas y cómo funciona el proceso paso a paso, para presentarlo con seguridad a un prospecto.</p>
+    <p>Permite al vendedor entender qué resuelve el <strong>Módulo de Liquidaciones</strong> (antes «Pago a Proveedores»): la liquidación de costo a transportistas y couriers, la liquidación de venta a clientes y la rentabilidad entre ambas. Explica sus funcionalidades, cómo se calculan las tarifas y cómo funciona el proceso, para presentarlo con seguridad a un prospecto.</p>
+    <a href="https://qa-pago-proveedores-app.simpliroute.com/guide/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:12px;margin-top:16px;background:#FFFFFF;color:#1B1C28;text-decoration:none;font-weight:500;font-size:14px;height:44px;padding:0 4px 0 20px;border-radius:999px">Guía técnica completa del módulo<span style="width:36px;height:36px;border-radius:50%;background:#1B1C28;color:#FFFFFF;display:grid;place-items:center">→</span></a>
   </div>
 
   <!-- QUÉ ES -->
   <div class="section-title"> Qué es y qué problema resuelve</div>
   <div class="intro-box" style="background:white;color:#1a1a2e;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
-    <p style="font-size:14px;opacity:1;"><strong>En una frase:</strong> el módulo permite a empresas logísticas y 3PL <strong>liquidar de forma automática y trazable los costos que pagan a sus transportistas y couriers</strong>, conectando las tarifas pactadas con lo que realmente ocurrió en la operación (rutas, entregas y gastos del viaje), sin planillas manuales ni doble digitación hacia el ERP.</p>
+    <p style="font-size:14px;opacity:1;"><strong>En una frase:</strong> el Módulo de Liquidaciones permite a empresas logísticas y 3PL <strong>liquidar de forma automática y trazable lo que pagan a sus transportistas y couriers y lo que facturan a sus clientes</strong>, conectando las tarifas pactadas con lo que realmente ocurrió en la operación (rutas, entregas y gastos del viaje) y mostrando la <strong>rentabilidad</strong> de cada operación, sin planillas manuales ni doble digitación hacia el ERP.</p>
   </div>
   <div class="two-col">
     <div class="list-card">
@@ -334,7 +335,8 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
         <li><span class="si">✓</span> Cálculo con tarifas + operación real</li>
         <li><span class="si">✓</span> Recargos, descuentos y anticipos automáticos</li>
         <li><span class="si">✓</span> Flujo de aprobación con historial auditable</li>
-        <li><span class="si">✓</span> Integración con SAP vía middleware</li>
+        <li><span class="si">✓</span> Liquidación de venta a clientes y rentabilidad costo vs. venta</li>
+        <li><span class="si">✓</span> Integración con ERP (SAP / RNDC)</li>
       </ul>
     </div>
   </div>
@@ -344,7 +346,7 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
   <div class="concept-grid">
     <div class="concept-card">
       <h3> Liquidación de costo</h3>
-      <p>Cálculo de cuánto le corresponde pagar la empresa a un proveedor por su operación. Es el caso de uso central del módulo hoy.</p>
+      <p>Cálculo de cuánto le corresponde pagar la empresa a un proveedor por su operación. Su contraparte es la <strong>liquidación de venta</strong>: lo que se le factura al cliente por el mismo servicio.</p>
     </div>
     <div class="concept-card">
       <h3> Service Rate (Tarifa de servicio)</h3>
@@ -356,7 +358,7 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
     </div>
     <div class="concept-card">
       <h3> Período de pago</h3>
-      <p>La ventana (semanal, mensual o trimestral) sobre la que se liquida a un proveedor. Es la unidad de trabajo en Courier Payments.</p>
+      <p>La ventana (semanal, mensual o trimestral) sobre la que se liquida. Las liquidaciones se agrupan en <strong>consolidados</strong> para aprobarlas y enviarlas por lote.</p>
     </div>
     <div class="concept-card">
       <h3> Geozona</h3>
@@ -446,31 +448,33 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
   </div>
 
   <!-- ALCANCE -->
-  <div class="section-title"> Qué Resuelve Hoy vs. Qué Viene</div>
+  <div class="section-title">Qué resuelve hoy</div>
   <div class="two-col">
     <div class="list-card">
-      <h3 style="color:var(--ok);"> Disponible hoy (V1 / V2)</h3>
+      <h3>Liquidación de costo (V1 / V2)</h3>
       <ul>
-        <li><span class="si">✓</span> Liquidación de costos end-to-end</li>
-        <li><span class="si">✓</span> 4 métodos de cálculo + recargos</li>
-        <li><span class="si">✓</span> Novedades automáticas (recargos, descuentos, anticipos, gastos)</li>
-        <li><span class="si">✓</span> Flujo de estados con aprobación e historial</li>
-        <li><span class="si">✓</span> Roles y permisos (operador, supervisor)</li>
+        <li><span class="si">✓</span> Liquidación de costo end-to-end a transportistas y couriers</li>
+        <li><span class="si">✓</span> 4 métodos de cálculo + recargos, geozonas y alias entre tarifas</li>
+        <li><span class="si">✓</span> Novedades automáticas: gastos, descuentos y anticipos (con reglas de anticipo por condiciones)</li>
+        <li><span class="si">✓</span> Flujo de estados con aprobación, recálculo y reliquidación sin duplicar</li>
+        <li><span class="si">✓</span> Roles, permisos por usuario y niveles de aprobación</li>
         <li><span class="si">✓</span> Reportes y exportación CSV / JSON / PDF / Excel</li>
-        <li><span class="si">✓</span> Integración con SAP vía middleware</li>
       </ul>
     </div>
     <div class="list-card">
-      <h3 style="color:var(--bright);"> En el roadmap (V3 / V4)</h3>
+      <h3>Venta y rentabilidad (V3 / V4) · ya disponible</h3>
       <ul>
-        <li><span style="color:var(--bright);font-weight:700;">›</span> Liquidaciones de <strong>venta</strong> (facturación de adicionales)</li>
-        <li><span style="color:var(--bright);font-weight:700;">›</span> Escenarios 3PL: un costo → varias ventas por cliente</li>
-        <li><span style="color:var(--bright);font-weight:700;">›</span> Visión de <strong>rentabilidad</strong> (costo vs venta)</li>
-        <li><span style="color:var(--bright);font-weight:700;">›</span> Lectura económica del impacto de novedades</li>
+        <li><span class="si">✓</span> Liquidaciones de venta con resolución automática de tarifa y cliente a facturar</li>
+        <li><span class="si">✓</span> Consolidados de venta a clientes y consolidados a proveedores por lote</li>
+        <li><span class="si">✓</span> Escenarios 3PL: servicio conexo con proveedor tercero, un costo y su venta por cliente</li>
+        <li><span class="si">✓</span> Rentabilidad costo vs. venta, con umbrales por empresa o por vendedor</li>
+        <li><span class="si">✓</span> Novedades solo de venta y novedad tardía sobre venta cerrada</li>
+        <li><span class="si">✓</span> Procesos de aprobación configurables por cuenta (por ejemplo, por monto)</li>
+        <li><span class="si">✓</span> Integraciones ERP (SAP / RNDC) con indicador de errores y reintento de envío</li>
       </ul>
-      <p style="font-size:11px;color:#999;margin-top:10px;">Fechas tentativas: V3 ~abr 2026, V4 ~may 2026. Validar con Producto antes de comprometer.</p>
     </div>
   </div>
+  <p style="font-size:12px;color:rgba(27,28,40,.68);margin:-20px 0 36px">También: sucursales, grupos de liquidación, numeración consecutiva de documentos, atributos calculados para fórmulas de tarifa y detalle de cálculo de cada liquidación. El detalle de cada función está en la <a href="https://qa-pago-proveedores-app.simpliroute.com/guide/" target="_blank" rel="noopener">guía técnica completa</a>.</p>
 
   <!-- ACTIVACIÓN -->
   <div class="info-strip">
@@ -484,7 +488,7 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
     <div class="tip-card">
       <div class="tip-num">1</div>
       <h4>Pregunta diagnóstico</h4>
-      <p>"¿Cómo liquidan hoy a sus transportistas?" Si la respuesta es "en Excel", tienes un prospecto ideal.</p>
+      <p>"¿Cómo liquidan hoy a sus transportistas y cómo facturan los adicionales a sus clientes?" Si la respuesta es "en Excel", tienes un prospecto ideal.</p>
     </div>
     <div class="tip-card">
       <div class="tip-num">2</div>
@@ -498,8 +502,8 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
     </div>
     <div class="tip-card">
       <div class="tip-num">4</div>
-      <h4>Vende la trazabilidad</h4>
-      <p>Aprobaciones, estados e historial auditable. Menos disputas con proveedores porque el monto es sobre la operación real.</p>
+      <h4>Vende la rentabilidad</h4>
+      <p>"Por primera vez vas a ver cuánto ganas en cada operación: lo que pagaste al transportista contra lo que le facturaste al cliente." Con umbrales por empresa o vendedor.</p>
     </div>
     <div class="tip-card">
       <div class="tip-num">5</div>
@@ -516,7 +520,7 @@ table.mx{box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important
 </div>
 
 <footer>
-  SimpliRoute · Guía interna de ventas — Módulo Pago a Proveedores · Uso confidencial · Generada con documentación de Producto en Notion
+  SimpliRoute · Guía interna de ventas — Módulo de Liquidaciones · Uso confidencial · Generada con documentación de Producto en Notion
 </footer>
 
 </body>
