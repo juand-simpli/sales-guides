@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial – Arma tu demo de Force Field | SimpliRoute</title>
+<style>
+  :root {
+    --navy: #010D47;
+    --purple: #4b3bef;
+    --gold: #e7b670;
+    --bright: #0666EE;
+    --soft: #eef0fb;
+    --warm: #fff7e6;
+    --ok: #16a34a;
+    --no: #dc2626;
+    --bg: #f4f6f9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: #1a1a2e;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- header ---------- */
+  header {
+    background: var(--navy); color: white; padding: 22px 40px;
+    display: flex; align-items: center; gap: 22px;
+    border-bottom: 4px solid var(--gold);
+  }
+  header img { height: 38px; }
+  header .h-text h1 { font-size: 19px; font-weight: 700; letter-spacing: 0.3px; }
+  header .h-text .subtitle { font-size: 12px; opacity: 0.65; margin-top: 2px; }
+  header .h-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .btn-home {
+    border: 1px solid rgba(255,255,255,0.35); color: white; text-decoration: none;
+    font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: 20px;
+    transition: background .15s, border-color .15s, color .15s; white-space: nowrap;
+  }
+  .btn-home:hover { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+  .hbadge {
+    background: var(--gold); color: var(--navy); font-size: 11.5px; font-weight: 700;
+    padding: 6px 13px; border-radius: 20px; white-space: nowrap;
+  }
+
+  /* ---------- hero ---------- */
+  .hero { background: var(--navy); color: white; padding: 4px 40px 34px; }
+  .hero-inner { max-width: 880px; margin: 0 auto; }
+  .hero .tag {
+    display: inline-block; background: rgba(255,255,255,0.12); color: var(--gold);
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px;
+    padding: 4px 12px; border-radius: 20px; margin-bottom: 14px;
+  }
+  .hero h2 { font-size: 28px; line-height: 1.25; margin-bottom: 10px; }
+  .hero p { font-size: 15px; opacity: 0.85; max-width: 700px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .meta {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; padding: 9px 15px; font-size: 13px;
+  }
+  .meta b {
+    display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--gold); font-weight: 700; margin-bottom: 1px;
+  }
+
+  /* ---------- barra de progreso ---------- */
+  .pbar { position: sticky; top: 0; z-index: 40; background: white; box-shadow: 0 2px 10px rgba(1,13,71,0.10); }
+  .pb-inner {
+    max-width: 880px; margin: 0 auto; padding: 12px 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .pb-label { font-size: 12.5px; color: #555; white-space: nowrap; }
+  .pb-label b { color: var(--navy); }
+  .pb-track { flex: 1; height: 8px; background: var(--soft); border-radius: 10px; overflow: hidden; }
+  .pb-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--bright), var(--purple)); transition: width .35s; }
+  .pb-reset {
+    background: none; border: 1px solid #d7dae8; color: #666; font-size: 11.5px;
+    font-family: inherit; padding: 5px 12px; border-radius: 16px; cursor: pointer; white-space: nowrap;
+  }
+  .pb-reset:hover { border-color: var(--no); color: var(--no); }
+
+  main { flex: 1; max-width: 880px; margin: 0 auto; padding: 34px 24px 70px; width: 100%; }
+
+  /* ---------- video ---------- */
+  .video-slot { margin-bottom: 34px; }
+  .vs-head {
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.4px;
+    color: var(--purple); margin-bottom: 14px; padding-bottom: 6px; border-bottom: 2px solid var(--gold);
+  }
+  .vs-box {
+    background: white; border: 2px dashed #c9cfe6; border-radius: 14px;
+    aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; text-align: center; padding: 20px;
+  }
+  .vs-box iframe, .vs-box video { width: 100%; height: 100%; border: 0; display: block; }
+  .vs-box:has(iframe), .vs-box:has(video) { border-style: solid; border-color: var(--navy); padding: 0; }
+  .vs-ico {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--soft); color: var(--purple);
+    font-size: 22px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+  }
+  .vs-ph p { font-size: 14px; color: var(--navy); font-weight: 600; }
+  .vs-ph p.small { font-size: 12px; color: #7a7f93; font-weight: 400; margin-top: 6px; max-width: 460px; }
+
+  /* ---------- bloques de apoyo ---------- */
+  .prereq {
+    background: white; border-left: 4px solid var(--bright); border-radius: 10px;
+    padding: 18px 22px; margin-bottom: 30px; box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+  }
+  .prereq h4 { font-size: 14.5px; color: var(--navy); margin-bottom: 10px; }
+  .prereq ul { list-style: none; }
+  .prereq li { font-size: 13.5px; color: #444; padding: 4px 0 4px 24px; position: relative; }
+  .prereq li::before { content: "▢"; position: absolute; left: 0; color: var(--bright); font-size: 15px; }
+
+  .note, .warn, .tip {
+    border-radius: 8px; padding: 12px 16px; font-size: 13px; margin: 12px 0;
+    border-left: 4px solid;
+  }
+  .note { background: var(--soft); border-color: var(--bright); color: #33395c; }
+  .warn { background: var(--warm); border-color: var(--gold); color: #6b4e17; }
+  .tip  { background: #eefbf2; border-color: var(--ok); color: #17603a; }
+  .note b, .warn b, .tip b { font-weight: 700; }
+
+  /* ---------- etapas ---------- */
+  .stage {
+    background: white; border-radius: 14px; margin-bottom: 18px; overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 4px solid var(--gold);
+    transition: opacity .2s;
+  }
+  .stage-head {
+    display: flex; align-items: center; gap: 16px; padding: 20px 24px; background: var(--soft);
+  }
+  .stage-num {
+    width: 40px; height: 40px; border-radius: 11px; background: var(--navy); color: white;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px;
+    flex-shrink: 0;
+  }
+  .stage-head h3 { font-size: 16.5px; color: var(--navy); font-weight: 700; line-height: 1.3; }
+  .stage-sub {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--purple); background: white; padding: 2px 9px; border-radius: 12px;
+    display: inline-block; margin-top: 6px;
+  }
+  .stage-state { margin-left: auto; font-size: 12px; font-weight: 700; white-space: nowrap; color: #8a8fa6; }
+
+  .stage-body { padding: 22px 24px 24px; }
+
+  .actions { list-style: none; counter-reset: act; }
+  .actions > li {
+    counter-increment: act; position: relative; padding: 10px 0 10px 46px;
+    border-bottom: 1px solid #f0f1f6;
+  }
+  .actions > li:last-of-type { border-bottom: 0; }
+  .actions > li::before {
+    content: counter(act); position: absolute; left: 0; top: 11px;
+    width: 26px; height: 26px; border-radius: 50%; background: var(--soft); color: var(--purple);
+    font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .actions label { display: flex; gap: 11px; align-items: flex-start; cursor: pointer; font-size: 14px; }
+  .actions input[type=checkbox] {
+    appearance: none; -webkit-appearance: none; width: 19px; height: 19px; flex-shrink: 0;
+    border: 2px solid #c2c8de; border-radius: 5px; margin-top: 2px; cursor: pointer;
+    transition: background .15s, border-color .15s; position: relative;
+  }
+  .actions input[type=checkbox]:checked { background: var(--ok); border-color: var(--ok); }
+  .actions input[type=checkbox]:checked::after {
+    content: "✓"; color: white; font-size: 13px; font-weight: 700;
+    position: absolute; top: -2px; left: 2.5px;
+  }
+  .actions label > span { flex: 1; }
+  .actions input[type=checkbox]:checked + span { color: #8b90a4; }
+  .actions .sub { display: block; margin-top: 8px; }
+  .actions .sub-list { list-style: none; margin: 8px 0 2px; }
+  .actions .sub-list li {
+    font-size: 13px; color: #555; padding: 3px 0 3px 20px; position: relative;
+  }
+  .actions .sub-list li::before {
+    content: ""; position: absolute; left: 4px; top: 12px;
+    width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+  }
+  kbd {
+    background: var(--navy); color: white; font-family: inherit; font-size: 12px;
+    padding: 2px 7px; border-radius: 5px; font-weight: 600; white-space: nowrap;
+  }
+  .path { color: var(--purple); font-weight: 700; }
+
+  /* ---------- copiar ---------- */
+  .copybox { margin: 12px 0 4px; border: 1px solid #dde0ee; border-radius: 10px; overflow: hidden; }
+  .cb-head {
+    background: var(--navy); color: white; display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; font-size: 12px; font-weight: 700;
+  }
+  .cb-btn {
+    margin-left: auto; background: var(--gold); color: var(--navy); border: 0; cursor: pointer;
+    font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 13px; border-radius: 14px;
+    transition: background .15s;
+  }
+  .cb-btn:hover { background: white; }
+  .cb-btn.ok { background: var(--ok); color: white; }
+  .cb-body {
+    background: #fbfbfe; padding: 14px 16px; font-family: 'Consolas', 'Menlo', monospace;
+    font-size: 12.5px; color: #2a2f4a; white-space: pre-wrap; word-break: break-word; line-height: 1.65;
+  }
+  .cchip {
+    background: var(--soft); color: var(--purple); border: 1px solid #d6dbf3;
+    font-family: 'Consolas', 'Menlo', monospace; font-size: 12.5px; padding: 2px 8px;
+    border-radius: 6px; cursor: pointer; position: relative; white-space: nowrap;
+    display: inline-block; transition: background .15s;
+  }
+  .cchip:hover { background: #dfe4fb; }
+  .cchip::after {
+    content: "copiar"; font-family: 'Segoe UI', Arial, sans-serif; font-size: 9px;
+    text-transform: uppercase; letter-spacing: .5px; color: #9aa0bd; margin-left: 7px;
+  }
+  .cchip.ok { background: #e7f7ee; border-color: var(--ok); color: var(--ok); }
+  .cchip.ok::after { content: "¡copiado!"; color: var(--ok); }
+
+  /* ---------- tabla ---------- */
+  table.map { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  table.map th {
+    background: var(--navy); color: white; text-align: left; padding: 9px 12px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: .8px;
+  }
+  table.map td { padding: 9px 12px; border-bottom: 1px solid #eceef6; vertical-align: middle; }
+  table.map tr:nth-child(even) td { background: #fafbff; }
+
+  /* ---------- botón de etapa ---------- */
+  .stage-btn {
+    margin-top: 20px; width: 100%; background: var(--bright); color: white; border: 0;
+    font-family: inherit; font-size: 14px; font-weight: 700; padding: 13px; border-radius: 10px;
+    cursor: pointer; transition: background .15s, opacity .15s;
+  }
+  .stage-btn:hover:not(:disabled) { background: var(--purple); }
+  .stage-btn:disabled { background: #dfe2ee; color: #9aa0b8; cursor: not-allowed; }
+
+  /* ---------- estados ---------- */
+  .stage[data-state="locked"] .stage-body { display: none; }
+  .stage[data-state="locked"] { border-top-color: #dfe2ee; background: #fbfbfd; }
+  .stage[data-state="locked"] .stage-head { background: #f6f7fb; }
+  .stage[data-state="locked"] .stage-num { background: #c8ccdd; }
+  .stage[data-state="locked"] h3 { color: #9aa0b8; }
+  .stage[data-state="locked"] .stage-sub { color: #a8adc4; }
+  .stage[data-state="locked"] .stage-state::before { content: "🔒 Bloqueada"; }
+
+  .stage[data-state="active"] .stage-state::before { content: "● En curso"; color: var(--bright); }
+  .stage[data-state="active"] .stage-num { background: var(--bright); }
+
+  .stage[data-state="done"] { border-top-color: var(--ok); }
+  .stage[data-state="done"] .stage-head { background: #f1fbf5; cursor: pointer; }
+  .stage[data-state="done"] .stage-num { background: var(--ok); }
+  .stage[data-state="done"] .stage-state::before { content: "✓ Completada · ver"; color: var(--ok); }
+  .stage[data-state="done"] .stage-body { display: none; }
+  .stage[data-state="done"].open .stage-body { display: block; }
+  .stage[data-state="done"].open .stage-state::before { content: "✓ Completada · ocultar"; color: var(--ok); }
+
+  /* ---------- cierre ---------- */
+  .final {
+    margin-top: 28px; background: var(--navy); color: white; border-radius: 14px; padding: 28px 26px;
+    border-top: 4px solid var(--gold);
+  }
+  .final h3 { font-size: 18px; margin-bottom: 8px; }
+  .final p { font-size: 14px; opacity: .85; }
+  .final ul { list-style: none; margin-top: 14px; }
+  .final li { font-size: 13.5px; opacity: .9; padding: 5px 0 5px 22px; position: relative; }
+  .final li::before { content: "→"; position: absolute; left: 0; color: var(--gold); font-weight: 700; }
+
+  .known { margin-top: 28px; }
+  .known h3 {
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.4px;
+    color: var(--purple); margin-bottom: 14px; padding-bottom: 6px; border-bottom: 2px solid var(--gold);
+  }
+  .known-item {
+    background: white; border-radius: 10px; padding: 14px 18px; margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05); border-left: 4px solid var(--gold); font-size: 13.5px;
+  }
+  .known-item b { color: var(--navy); display: block; margin-bottom: 3px; }
+  .known-item span { color: #555; }
+
+  footer {
+    background: var(--navy); color: #99a; padding: 20px 40px; text-align: center;
+    font-size: 11.5px; border-top: 4px solid var(--gold);
+  }
+  footer b { color: #ccd; }
+
+  @media (max-width: 720px) {
+    header { flex-wrap: wrap; padding: 18px 20px; gap: 14px; }
+    header .h-right { margin-left: 0; width: 100%; }
+    .hero { padding: 4px 20px 28px; }
+    .hero h2 { font-size: 22px; }
+    .pb-inner { padding: 10px 16px; gap: 10px; }
+    .pb-label { display: none; }
+    main { padding: 26px 16px 60px; }
+    .stage-head { padding: 16px; gap: 12px; }
+    .stage-body { padding: 18px 16px 20px; }
+    .stage-state { display: none; }
+    table.map { font-size: 12px; }
+    table.map th, table.map td { padding: 7px 8px; }
+  }
+
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+/* === Brand Refresh SimpliRoute (capa tutoriales) === */
+:root{--navy:#1B1C28;--purple:#1B1C28;--bright:#1B1C28;--gold:#FFFFFF;--soft:#F2F2F2;--warm:#F2F2F2;--bg:#F2F2F2;--ok:#1B1C28;--no:rgba(27,28,40,.6)}
+body{font-family:"Noto Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;background:#F2F2F2!important;color:#1B1C28!important;-webkit-font-smoothing:antialiased}
+header{background:#1B1C28!important;border-bottom:1px solid rgba(255,255,255,.16)!important}
+header img{height:32px!important}
+.btn-home{border-color:rgba(255,255,255,.6)!important;font-weight:500!important}
+.btn-home:hover{background:#FFFFFF!important;border-color:#FFFFFF!important;color:#1B1C28!important}
+.hbadge{background:#FFFFFF!important;color:#1B1C28!important;font-weight:500!important}
+.hero{background:#1B1C28!important}
+.hero .tag{color:#FFFFFF!important;background:rgba(255,255,255,.14)!important}
+.meta b{color:#FFFFFF!important}
+.vs-head,.known h3{color:#1B1C28!important;border-bottom:1px solid rgba(27,28,40,.18)!important;font-weight:500!important}
+.vs-box{border:1px dashed rgba(27,28,40,.3)!important}
+.vs-ico{background:#F2F2F2!important;color:#1B1C28!important}
+.prereq{border-left:1px solid #1B1C28!important;box-shadow:none!important;border:1px solid rgba(27,28,40,.12)!important}
+.prereq li::before{color:#1B1C28!important}
+.note,.warn,.tip{background:#FFFFFF!important;color:#1B1C28!important;border:1px solid rgba(27,28,40,.3)!important}
+.warn{border-style:solid!important;border-color:#1B1C28!important}
+.tip{border-style:dashed!important}
+.pb-track{background:#D3D3D3!important}
+.pb-fill{background:#1B1C28!important}
+.stage{border:1px solid rgba(27,28,40,.12)!important;border-top:1px solid rgba(27,28,40,.12)!important;box-shadow:none!important;border-radius:14px!important}
+.stage-head{background:#FFFFFF!important}
+.stage-num{background:#1B1C28!important;color:#FFFFFF!important}
+.tag{color:#1B1C28!important;border:1px solid rgba(27,28,40,.3)}
+.stage[data-state="locked"] .stage-num{background:#D3D3D3!important}
+.stage[data-state="active"]{border-color:#1B1C28!important}
+.stage[data-state="done"] .stage-head{background:#F2F2F2!important}
+.actions .sub-list li::before{background:#1B1C28!important}
+.actions input[type=checkbox]{border:1px solid rgba(27,28,40,.5)!important}
+.path{color:#1B1C28!important}
+.cb-btn{background:#1B1C28!important;color:#FFFFFF!important;font-weight:500!important}
+.cb-btn.ok{background:#FFFFFF!important;color:#1B1C28!important;border:1px solid #1B1C28!important}
+.copybox{border-color:rgba(27,28,40,.15)!important}
+.cchip{background:#F2F2F2!important;color:#1B1C28!important;border-color:rgba(27,28,40,.2)!important}
+.cchip.ok{background:#1B1C28!important;color:#FFFFFF!important}
+.cchip.ok::after{color:#FFFFFF!important}
+.stage-btn{background:#1B1C28!important;color:#FFFFFF!important;border-radius:999px!important;font-weight:500!important}
+.stage-btn:disabled{background:#D3D3D3!important;color:rgba(27,28,40,.5)!important}
+.final{border-top:1px solid rgba(27,28,40,.12)!important;border:1px solid rgba(27,28,40,.12)!important;box-shadow:none!important}
+.final li::before{color:#1B1C28!important}
+.known-item{border-left:1px solid #1B1C28!important;box-shadow:none!important}
+table.map th{background:#1B1C28!important;color:#FFFFFF!important}
+table.map tr:nth-child(even) td{background:#F2F2F2!important}
+footer{background:#1B1C28!important;border-top:0!important;color:rgba(255,255,255,.7)!important}
+footer b{color:#FFFFFF!important}
+</style>
+<style>/* === Tutorial Force Field: capturas y frases === */
+.shots{align-items:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.shots figure{margin:0;background:#FFFFFF;border:1px solid #D3D3D3;border-radius:12px;overflow:hidden}
+.shots img{display:block;width:100%;height:auto;cursor:zoom-in}
+.shots figcaption{font-size:12px;line-height:1.45;padding:8px 10px;color:rgba(27,28,40,.75);border-top:1px solid #D3D3D3}
+.say{background:#1B1C28;color:#FFFFFF;border-radius:12px;padding:12px 16px;margin:12px 0;font-size:14px;line-height:1.55}
+.say b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+.agenda{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 0}
+.agenda td{padding:6px 8px;border-top:1px solid #D3D3D3}
+.agenda td:last-child{text-align:right;white-space:nowrap}
+.lb{position:fixed;inset:0;background:rgba(27,28,40,.88);display:none;align-items:center;justify-content:center;z-index:99;padding:24px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.cols2{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-key="demo-forcefield">
+
+<header>
+  <img src="data:image/png;base64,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" alt="SimpliRoute">
+  <div class="h-text">
+    <h1>Tutorial de demo</h1>
+    <div class="subtitle">Material interno de ventas — Uso confidencial</div>
+  </div>
+  <div class="h-right">
+    <a class="btn-home" href="index.html">← Inicio</a>
+    <span class="hbadge">Force Field</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <span class="tag">Tutorial · Demo de producto</span>
+    <h2>Arma tu demo de Force Field, paso a paso</h2>
+    <p>Recorre todas las funciones de Force Field en el orden en que las usa un cliente: preparar los datos, crear un proyecto, carterizar, revisar y ajustar territorios, guardar y aprobar. Cada paso dice qué hacer, una frase para decir y qué no prometer. Actualizado al 8 de diciembre de 2026.</p>
+    <div class="meta-row">
+      <div class="meta"><b>Pasos</b> 13</div>
+      <div class="meta"><b>Demo completa</b> ~45 min</div>
+      <div class="meta"><b>Demo corta</b> 20 min</div>
+      <div class="meta"><b>Datos</b> Reto GDL</div>
+    </div>
+  </div>
+</div>
+
+<div class="pbar">
+  <div class="pb-inner">
+    <div class="pb-label">Tu avance: <b><span id="done">0</span> de <span id="total">13</span> pasos</b></div>
+    <div class="pb-track"><div class="pb-fill" id="fill"></div></div>
+    <button class="pb-reset" id="reset">Reiniciar</button>
+  </div>
+</div>
+
+<main>
+
+  <div class="cols2">
+    <div class="prereq">
+      <h4>Antes de empezar, ten esto a mano</h4>
+      <ul>
+        <li>Una <b>cuenta demo con Force Field activo</b> y la interfaz nueva.</li>
+        <li><b>Clientes y vendedores ya cargados</b> (archivo del reto de Guadalajara) y un proyecto ya carterizado, para no esperar en vivo.</li>
+        <li><b>Dos pestañas abiertas</b>: una para editar y otra para el resumen.</li>
+        <li>Para una <b>demo corta (20 min)</b>, usa los pasos 3, 4, 5, 8, 9 y 13.</li>
+      </ul>
+    </div>
+    <div class="prereq">
+      <h4>Agenda sugerida</h4>
+      <table class="agenda">
+        <tr><td>1 · Preparar los datos</td><td>Antes</td></tr><tr><td>2 · Cargar clientes y vendedores</td><td>2 min</td></tr><tr><td>3 · Crear el proyecto</td><td>3 min</td></tr><tr><td>4 · Carterizar</td><td>5 min</td></tr><tr><td>5 · Leer el resultado</td><td>4 min</td></tr><tr><td>6 · Explorar el mapa</td><td>4 min</td></tr><tr><td>7 · Ficha del cliente</td><td>3 min</td></tr><tr><td>8 · Modificar un territorio</td><td>5 min</td></tr><tr><td>9 · Calendario</td><td>4 min</td></tr><tr><td>10 · Aplicar cambios</td><td>3 min</td></tr><tr><td>11 · Resumen en otra pestaña</td><td>2 min</td></tr><tr><td>12 · Guardar</td><td>2 min</td></tr><tr><td>13 · Estados y aprobación</td><td>3 min</td></tr><tr><td>Preguntas y reto</td><td>5 min</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="note"><b>Cómo funciona este tutorial.</b> Cada paso se abre cuando terminas el anterior. Marca cada acción a medida que la practiques: tu avance se guarda en este navegador. Haz clic en una captura para verla en grande.</div>
+
+  <section class="stage" data-state="active">
+    <div class="stage-head">
+      <div class="stage-num">1</div>
+      <div><h3>Preparar los datos</h3><span class="stage-sub">Paso 01 · Antes de la demo</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Usa la plantilla de carga con dos pestañas: <b>Vendedores</b> y <b>Visitas</b>. Para la demo sirve el archivo del reto de Guadalajara.</span></label></li><li><label><input type="checkbox"><span>En <b>Visitas</b> revisa las columnas que mueven la carterización: <b>Latitud y Longitud</b> (obligatorias), Tiempo de servicio, Periodo, Frecuencia, días marcados con “x”, Semana y Venta proyectada.</span></label></li><li><label><input type="checkbox"><span>En <b>Vendedores</b>: nombre único, capacidad, dirección de origen y destino (con latitud y longitud) e inicio y fin de turno.</span></label></li></ol>
+      
+      <div class="say"><b>Dilo así</b>El cliente no necesita armar nada nuevo: con su lista de clientes, su frecuencia de visita y la venta de cada uno, Force Field arma las carteras.</div>
+      <div class="warn"><b>Reglas que evitan errores de carga.</b> Quincenal y mensual: frecuencia 1. Semanal: frecuencia hasta el número de días de trabajo. Semana: quincenal “1,3” o “2,4”; mensual 1, 2, 3 o 4; semanal en blanco. Venta proyectada: monto mensual del cliente (la plataforma lo reparte por visita). La columna “Intervalo” ya no existe: si el cliente trae una plantilla vieja, quítala.</div><div class="note"><b>Desde el 3 de diciembre</b>, si un cliente trae una frecuencia o un periodo que no se puede programar, Force Field no deja carterizar y muestra la lista de clientes a corregir, con un Excel que marca las celdas en rojo.</div>
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">2</div>
+      <div><h3>Cargar clientes y vendedores</h3><span class="stage-sub">Paso 02 · 2 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Entra a <b>Mis Clientes</b> y usa <b>Cargar Clientes</b> con la pestaña Visitas. Para cambios de muchos clientes a la vez está <b>Edición masiva</b>.</span></label></li><li><label><input type="checkbox"><span>Carga los vendedores en el <b>maestro de vehículos</b> con la pestaña Vendedores.</span></label></li><li><label><input type="checkbox"><span>Descarga el Excel de clientes y muestra las dos columnas de identificación: <b>“Simpli ID (no cambiar)”</b> e <b>“ID Cliente”</b>.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_00.jpg" alt="Mis Clientes: carga, edición masiva y tabla con vendedor, frecuencia, días, semana, periodo y venta." loading="lazy"><figcaption>Mis Clientes: carga, edición masiva y tabla con vendedor, frecuencia, días, semana, periodo y venta.</figcaption></figure><figure><img src="img/forcefield/ff_01.jpg" alt="Excel de clientes con “Simpli ID (no cambiar)” e “ID Cliente”." loading="lazy"><figcaption>Excel de clientes con “Simpli ID (no cambiar)” e “ID Cliente”.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>El maestro de clientes es la única fuente de verdad: lo que se carga aquí lo usa Force Field y también el ruteo.</div>
+      
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">3</div>
+      <div><h3>Crear el proyecto</h3><span class="stage-sub">Paso 03 · 3 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Abre la lista de <b>Proyectos</b>. Muestra las pestañas En curso, Por comenzar y Terminados, el buscador y las columnas que se muestran u ocultan.</span></label></li><li><label><input type="checkbox"><span>Haz clic en <b>crear proyecto</b> y elige el flujo: <b>por vendedor</b> (cada zona es un vendedor) o <b>por día</b> (cada zona es un día y la trabajan varios vendedores).</span></label></li><li><label><input type="checkbox"><span>Elige los <b>días de trabajo por semana</b> (para el reto: 5) y crea el proyecto. La carga de clientes tarda unos 40 segundos.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_02.jpg" alt="Lista de proyectos con estado, período, vendedores, clientes, venta, jornada y distancia." loading="lazy"><figcaption>Lista de proyectos con estado, período, vendedores, clientes, venta, jornada y distancia.</figcaption></figure><figure><img src="img/forcefield/ff_03.jpg" alt="Nuevo proyecto: flujo y días de trabajo." loading="lazy"><figcaption>Nuevo proyecto: flujo y días de trabajo.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>El propio cliente decide cómo carterizar en cada proyecto, sin pedir un cambio de configuración a SimpliRoute.</div>
+      <div class="note">“Por comenzar” aparece una semana antes del inicio del período. Los valores por defecto del flujo se definen en <b>Ajustes → ForceField</b>.</div>
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">4</div>
+      <div><h3>Carterizar</h3><span class="stage-sub">Paso 04 · 5 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Abre <b>Carterizar</b> y elige el criterio de <b>Balancear por</b>: cantidad de clientes, cantidad de visitas o potencial de venta.</span></label></li><li><label><input type="checkbox"><span>Activa <b>Considerar Origen/Destino del vendedor</b> para que las rutas salgan y vuelvan a su punto real.</span></label></li><li><label><input type="checkbox"><span>Si quieres partir de la cartera actual, marca <b>Respetar asignación actual</b> de días y/o de vendedores.</span></label></li><li><label><input type="checkbox"><span>Elige <b>Jornada flexible</b> (puede pasarse un poco del turno) o <b>Jornada estricta</b> (no se pasa, aunque algún cliente quede fuera).</span></label></li><li><label><input type="checkbox"><span>Lanza la carterización: verás el avance con ADA y podrás cancelar. Si el cliente ya tiene una cartera, <b>Mantener carterización actual</b> solo asigna a los clientes nuevos.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_04.jpg" alt="Opciones de carterización." loading="lazy"><figcaption>Opciones de carterización.</figcaption></figure><figure><img src="img/forcefield/ff_05.jpg" alt="“Preparando tu carterización”: vendedores y clientes cargados." loading="lazy"><figcaption>“Preparando tu carterización”: vendedores y clientes cargados.</figcaption></figure><figure><img src="img/forcefield/ff_06.jpg" alt="Barra de avance con opción de cancelar." loading="lazy"><figcaption>Barra de avance con opción de cancelar.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>En un par de minutos tienes carteras balanceadas por visitas o por venta, respetando el punto de salida de cada vendedor y su jornada.</div>
+      <div class="warn">“Respetar asignación actual de semanas” y “Optimizar vendedores” aparecen como <b>Próximamente</b>: muéstralos, pero no los prometas con fecha.</div>
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">5</div>
+      <div><h3>Leer el resultado</h3><span class="stage-sub">Paso 05 · 4 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Arriba están las cifras del proyecto: venta total, capacidad, jornada promedio, servicio promedio, clientes y vendedores.</span></label></li><li><label><input type="checkbox"><span>La columna izquierda resume las visitas por periodicidad (semanales, quincenales 1-3 y 2-4, mensuales) y cambia con cada filtro: semana, día, periodo, vendedor o estado.</span></label></li><li><label><input type="checkbox"><span>Alterna <b>Colorear mapa</b> por día y por periodicidad. La leyenda de colores queda siempre visible.</span></label></li><li><label><input type="checkbox"><span>Abre un vendedor: verás por día visitas, jornada y kilómetros.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_07.jpg" alt="Resumen por periodicidad, detalle por día del vendedor y mapa coloreado por día." loading="lazy"><figcaption>Resumen por periodicidad, detalle por día del vendedor y mapa coloreado por día.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>Lo que ves siempre suma lo que tienes filtrado: si eliges un vendedor y una semana, el resumen es solo de eso.</div>
+      
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">6</div>
+      <div><h3>Explorar el mapa</h3><span class="stage-sub">Paso 06 · 4 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Filtra una semana: los pines muestran el número de visita y aparecen las rutas de cada día.</span></label></li><li><label><input type="checkbox"><span>Activa <b>Ver inicio/fin</b> para dibujar de dónde sale y adónde vuelve cada vendedor.</span></label></li><li><label><input type="checkbox"><span>Usa <b>Ocultar otros territorios</b> y agrega vendedores a la vista para comparar dos territorios a la vez.</span></label></li><li><label><input type="checkbox"><span>Pasa el mouse por un pin: muestra nombre, estado y periodicidad, y resalta al cliente en la lista. Con zoom se ven los grupos críticos.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_08.jpg" alt="Semana 1 de dos vendedores con secuencia, rutas por día e inicio y fin." loading="lazy"><figcaption>Semana 1 de dos vendedores con secuencia, rutas por día e inicio y fin.</figcaption></figure><figure><img src="img/forcefield/ff_09.jpg" alt="Zoom para ver grupos de clientes." loading="lazy"><figcaption>Zoom para ver grupos de clientes.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>El mapa aguanta más de 12.000 clientes sin trabarse y se lee como una ruta real, no como una nube de puntos.</div>
+      
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">7</div>
+      <div><h3>Ficha del cliente</h3><span class="stage-sub">Paso 07 · 3 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Haz clic en un cliente. La ficha tiene dos pestañas: <b>Maestro de clientes</b> y <b>Asignación en proyecto</b>.</span></label></li><li><label><input type="checkbox"><span>En Asignación en proyecto abre el <b>Resumen de asignación</b>: semana, orden de la visita y estado.</span></label></li><li><label><input type="checkbox"><span>Cambia un dato solo para el proyecto, o en el maestro si debe quedar para siempre.</span></label></li><li><label><input type="checkbox"><span>Corrige la ubicación con <b>Editar georreferencia</b>: arrastras el marcador o escribes la dirección.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_10.jpg" alt="Asignación en proyecto: orden de la visita por semana." loading="lazy"><figcaption>Asignación en proyecto: orden de la visita por semana.</figcaption></figure><figure><img src="img/forcefield/ff_11.jpg" alt="Editar georreferencia." loading="lazy"><figcaption>Editar georreferencia.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>Ya no hay que salir de Force Field para corregir un cliente: decides si el cambio vale solo para esta cartera o para siempre.</div>
+      
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">8</div>
+      <div><h3>Modificar un territorio</h3><span class="stage-sub">Paso 08 · 5 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Dibuja o redibuja un territorio con las herramientas del mapa.</span></label></li><li><label><input type="checkbox"><span>Selecciona muchos clientes a la vez: mantén <b>Ctrl</b> (Cmd en Mac) y arrastra sobre el mapa, o usa la lista. Edita la selección en el panel lateral.</span></label></li><li><label><input type="checkbox"><span>Intercambia el vendedor de un territorio directamente desde la lista lateral.</span></label></li><li><label><input type="checkbox"><span>Marca un territorio como <b>revisado</b>: queda punteado y al fondo, para no tocarlo por error. También puedes cambiarle el color.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_12.jpg" alt="Selección masiva: 63 clientes seleccionados." loading="lazy"><figcaption>Selección masiva: 63 clientes seleccionados.</figcaption></figure><figure><img src="img/forcefield/ff_13.jpg" alt="Territorio seleccionado con clientes editados." loading="lazy"><figcaption>Territorio seleccionado con clientes editados.</figcaption></figure><figure><img src="img/forcefield/ff_14.jpg" alt="Cambio de vendedor." loading="lazy"><figcaption>Cambio de vendedor.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>El supervisor ajusta la cartera con su conocimiento del terreno y la plataforma recalcula lo necesario.</div>
+      
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">9</div>
+      <div><h3>Calendario</h3><span class="stage-sub">Paso 09 · 4 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Cambia a <b>Calendario</b>: vendedores a la izquierda, días arriba.</span></label></li><li><label><input type="checkbox"><span>Cada celda muestra visitas, horas, kilómetros y venta. Revisa todas las semanas o una en particular. Puedes fijar vendedores arriba.</span></label></li><li><label><input type="checkbox"><span>Entra a un vendedor: cada visita muestra hora y monto. La celda se pone en rojo si el vendedor se pasa de su jornada.</span></label></li><li><label><input type="checkbox"><span>Reordena visitas arrastrándolas dentro del mismo día.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_15.jpg" alt="Calendario general con totales por vendedor y día." loading="lazy"><figcaption>Calendario general con totales por vendedor y día.</figcaption></figure><figure><img src="img/forcefield/ff_16.jpg" alt="Visita arrastrada dentro del día." loading="lazy"><figcaption>Visita arrastrada dentro del día.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>Aquí se ve en segundos quién está sobrecargado y qué día. Es mejor que el Excel porque trae horas, kilómetros y venta juntos.</div>
+      <div class="note">Las visitas se mueven entre días o vendedores desde el mapa, donde se ve la ubicación y los tiempos. Un reorden manual se respeta: no se reoptimiza encima.</div>
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">10</div>
+      <div><h3>Aplicar cambios con la recomendación</h3><span class="stage-sub">Paso 10 · 3 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Después de editar, abre la flecha junto al botón de cálculo.</span></label></li><li><label><input type="checkbox"><span>La plataforma recomienda qué hacer según el cambio: <b>Calcular</b> (solo cifras), <b>Secuenciar</b> (reordena las rutas tocadas) o <b>Distribuir</b> (reparte visitas entre días y semanas).</span></label></li><li><label><input type="checkbox"><span>Aplica la recomendada y muestra que solo cambian las rutas afectadas.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_17.jpg" alt="Tras mover una visita, la plataforma recomienda “Secuenciar”." loading="lazy"><figcaption>Tras mover una visita, la plataforma recomienda “Secuenciar”.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>No hay que recalcular todo por un cambio chico: la plataforma te dice cuál es el cálculo justo.</div>
+      <div class="warn">Si en un mismo cliente cambias ubicación y vendedor, usa el botón principal <b>Carterizar</b>.</div>
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">11</div>
+      <div><h3>Resumen en otra pestaña</h3><span class="stage-sub">Paso 11 · 2 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Abre el resumen en una ventana separada: vendedores con visitas semanales, quincenales y mensuales, clientes, carga, kilómetros y jornada diaria.</span></label></li><li><label><input type="checkbox"><span>Deja las dos pestañas lado a lado y edita: el resumen se actualiza solo.</span></label></li><li><label><input type="checkbox"><span>Filtra, elige columnas y descarga el resumen.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_18.jpg" alt="Resumen de carterización por territorio." loading="lazy"><figcaption>Resumen de carterización por territorio.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>Para quien trabaja con dos pantallas: editas en una y ves el impacto en la otra.</div>
+      
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">12</div>
+      <div><h3>Guardar el proyecto</h3><span class="stage-sub">Paso 12 · 2 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Guarda: verás una barra de avance y podrás cancelar.</span></label></li><li><label><input type="checkbox"><span>El botón <b>Guardar</b> solo se activa si cambiaste algo.</span></label></li><li><label><input type="checkbox"><span>Lo que editas queda como borrador y se recupera al volver. Si el proyecto está abierto en otra pestaña, aparece un aviso.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_19.jpg" alt="Guardar plan con barra de avance y Cancelar." loading="lazy"><figcaption>Guardar plan con barra de avance y Cancelar.</figcaption></figure><figure><img src="img/forcefield/ff_20.jpg" alt="Sin cambios, Guardar aparece desactivado." loading="lazy"><figcaption>Sin cambios, Guardar aparece desactivado.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>Nada se pierde: el borrador se guarda solo y siempre sabes si hay cambios pendientes.</div>
+      
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+  <section class="stage" data-state="locked">
+    <div class="stage-head">
+      <div class="stage-num">13</div>
+      <div><h3>Estados, comentarios y aprobación</h3><span class="stage-sub">Paso 13 · 3 min</span></div>
+      <div class="stage-state"></div>
+    </div>
+    <div class="stage-body">
+      <ol class="actions"><li><label><input type="checkbox"><span>Desde la lista o desde el proyecto, abre el estado: <b>Borrador → Guardado → Por aprobar → Aprobado o Rechazado</b>.</span></label></li><li><label><input type="checkbox"><span>Deja un comentario en cada cambio de estado y muestra el historial con persona y fecha.</span></label></li><li><label><input type="checkbox"><span>Comenta en el proyecto para conversar con el equipo.</span></label></li></ol>
+      <div class="shots"><figure><img src="img/forcefield/ff_21.jpg" alt="Estado del proyecto: Enviar a aprobar, historial y comentarios." loading="lazy"><figcaption>Estado del proyecto: Enviar a aprobar, historial y comentarios.</figcaption></figure></div>
+      <div class="say"><b>Dilo así</b>Cada cartera tiene su estado, su historial y sus comentarios. El cliente decide si necesita aprobación.</div>
+      <div class="warn">El flujo de aprobación se activa por cuenta. Asignar usuarios aprobadores y los avisos por correo llegan en enero (estimado).</div><div class="note">Si el cliente lo configura, su sistema recibe un aviso automático (webhook) cuando un proyecto queda guardado o aprobado.</div>
+      <button class="stage-btn" disabled></button>
+    </div>
+  </section>
+
+  <div class="final" id="final" style="display:none">
+    <h3>Listo: ya puedes dar la demo completa de Force Field</h3>
+    <p>Antes de agendarla con un cliente:</p>
+    <ul>
+      <li>Deja un proyecto ya carterizado para no esperar en vivo.</li>
+      <li>Ten abiertas las dos pestañas (edición y resumen) antes de compartir pantalla.</li>
+      <li>Si tienes 20 minutos, quédate con los pasos 3, 4, 5, 8, 9 y 13.</li>
+      <li>Repasa abajo lo que viene y lo que no hay que prometer.</li>
+    </ul>
+  </div>
+
+  <div class="known">
+    <h3>Lo que viene y lo que no hay que prometer</h3>
+    <div class="known-item"><b>Llega en enero (estimado)</b><span>Usuarios aprobadores y avisos por correo. Al guardar el proyecto se crean o actualizan las rutas en la app móvil. Calendario real al guardar (meses, sábados y domingos). Elegir entre sobrescribir el proyecto o guardar versiones.</span></div>
+    <div class="known-item"><b>Después</b><span>Carterizar según el calendario real (estimado febrero). Varios tipos de vendedor y flota desde la pantalla. Descanso del vendedor dentro de la jornada (a punto de salir).</span></div>
+    <div class="known-item"><b>No ofrecer</b><span>Vendedor viajante entre ciudades (pospuesto a 2028). Visitas cada dos meses: hoy solo semanal, quincenal y mensual. “Optimizar vendedores” y “Respetar semanas” aparecen como Próximamente. Balanceo perfecto de venta: depende de la jornada y del punto de salida de cada vendedor.</span></div>
+    <div class="known-item"><b>¿Sirve para decidir un CEDI nuevo?</b><span>Lo que importa es desde dónde salen los vendedores: se cargan con su punto de salida y se carteriza.</span></div>
+    <div class="known-item"><b>¿Un cliente puede tener varios tipos de visita?</b><span>No en Force Field; esa opción es del módulo de ruteo.</span></div>
+  </div>
+
+</main>
+
+<footer>
+  <b>SimpliRoute</b> · Sales Enablement · Material de uso interno y confidencial · Fuentes: Bitácora de Deploys de Tecnología (Notion) y recap del nuevo Force Field (4 dic 2026). Las fechas futuras son estimadas.
+</footer>
+
+<script>
+(function () {
+  var stages = Array.prototype.slice.call(document.querySelectorAll('.stage'));
+  var total = stages.length;
+  var KEY = 'srt-' + (document.body.getAttribute('data-key') || 'tutorial');
+  var fill = document.getElementById('fill');
+  var doneLbl = document.getElementById('done');
+  var totalLbl = document.getElementById('total');
+  var finalBox = document.getElementById('final');
+
+  var state = { done: 0, checks: {} };
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && typeof p.done === 'number') state = { done: p.done, checks: p.checks || {} };
+      }
+    } catch (e) { /* sin almacenamiento: el tutorial igual funciona */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function boxesOf(st) {
+    return Array.prototype.slice.call(st.querySelectorAll('.actions input[type=checkbox]'));
+  }
+
+  function refreshBtn(st, i) {
+    var boxes = boxesOf(st);
+    var btn = st.querySelector('.stage-btn');
+    if (!btn) return;
+    var all = boxes.every(function (b) { return b.checked; });
+    btn.disabled = !all;
+    btn.textContent = all
+      ? (i === total - 1 ? '¡Terminar el tutorial! ✓' : 'Completar etapa ' + (i + 1) + ' y continuar →')
+      : 'Marca los ' + boxes.length + ' pasos para continuar';
+  }
+
+  function render() {
+    stages.forEach(function (st, i) {
+      var s = i < state.done ? 'done' : (i === state.done ? 'active' : 'locked');
+      st.setAttribute('data-state', s);
+      if (s !== 'done') st.classList.remove('open');
+      refreshBtn(st, i);
+    });
+    var pct = total ? Math.round((state.done / total) * 100) : 0;
+    if (fill) fill.style.width = pct + '%';
+    if (doneLbl) doneLbl.textContent = state.done;
+    if (totalLbl) totalLbl.textContent = total;
+    if (finalBox) finalBox.style.display = state.done >= total ? 'block' : 'none';
+  }
+
+  stages.forEach(function (st, i) {
+    var boxes = boxesOf(st);
+    var saved = state.checks[i] || [];
+    boxes.forEach(function (b, j) {
+      if (saved[j]) b.checked = true;
+      b.addEventListener('change', function () {
+        state.checks[i] = boxes.map(function (x) { return x.checked; });
+        save();
+        refreshBtn(st, i);
+      });
+    });
+
+    var btn = st.querySelector('.stage-btn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (state.done < i + 1) state.done = i + 1;
+        save();
+        render();
+        var next = stages[i + 1] || finalBox;
+        if (next) {
+          var y = next.getBoundingClientRect().top + window.pageYOffset - 80;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      });
+    }
+
+    var head = st.querySelector('.stage-head');
+    head.addEventListener('click', function (e) {
+      if (st.getAttribute('data-state') !== 'done') return;
+      st.classList.toggle('open');
+    });
+  });
+
+  var reset = document.getElementById('reset');
+  if (reset) {
+    reset.addEventListener('click', function () {
+      state = { done: 0, checks: {} };
+      save();
+      stages.forEach(function (st) {
+        boxesOf(st).forEach(function (b) { b.checked = false; });
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  // ---- copiar al portapapeles ----
+  function copy(text, done) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else { fallback(text, done); }
+  }
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  document.querySelectorAll('.copybox').forEach(function (box) {
+    var btn = box.querySelector('.cb-btn');
+    var body = box.querySelector('.cb-body');
+    if (!btn || !body) return;
+    btn.addEventListener('click', function () {
+      copy(body.textContent.trim(), function () {
+        btn.classList.add('ok');
+        var old = btn.textContent;
+        btn.textContent = '¡Copiado!';
+        setTimeout(function () { btn.classList.remove('ok'); btn.textContent = old; }, 1600);
+      });
+    });
+  });
+
+  document.querySelectorAll('.cchip').forEach(function (chip) {
+    chip.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      copy(chip.textContent.trim(), function () {
+        chip.classList.add('ok');
+        setTimeout(function () { chip.classList.remove('ok'); }, 1600);
+      });
+    });
+  });
+
+  load();
+  render();
+  var lb=document.createElement('div');lb.className='lb';lb.innerHTML='<img alt="">';document.body.appendChild(lb);lb.onclick=function(){lb.style.display='none'};document.querySelectorAll('.shots img').forEach(function(i){i.addEventListener('click',function(e){e.stopPropagation();lb.firstChild.src=i.src;lb.style.display='flex'})});
+})();
+
+</script>
+</body>
+</html>
